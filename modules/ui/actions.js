@@ -21,6 +21,10 @@ function runSimulation(app, repaint) {
 
 export function bindViewActions({ app, root, repaint }) {
   bindLiveActions({ app, root, repaint });
+  root.querySelectorAll('[data-action="training"]').forEach((select) => select.addEventListener('change', () => {
+    getTeamById(app.state, select.dataset.team).training[select.dataset.key] = select.value;
+    repaint();
+  }));
   root.querySelectorAll('[data-action="tactic"]').forEach((select) => select.addEventListener('change', () => {
     getTeamById(app.state, select.dataset.team).tactics[select.dataset.key] = select.value;
     repaint();

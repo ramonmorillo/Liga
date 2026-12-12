@@ -5,6 +5,7 @@ import { generateAttributes, overallFromAttrs } from './attributes.js';
 import { autoPickLineup } from './lineups.js';
 import { computePlayerStatus, ensurePlayerStatus } from './playerStatus.js';
 import { developPlayer, PERSONALITIES } from './progression.js';
+import { resetTrainingLog, trainingBoost } from './training.js';
 import { createSpecificPosition } from './positions.js';
 import { roundsForTeams } from './rules.js';
 
@@ -121,13 +122,14 @@ export function ageAndEvolveSquads(state) {
 
   allTeams(state).forEach((team) => {
     const leftByContract = [];
+    const boost = trainingBoost(team);
     const divisionRounds = roundsForTeams((team.division === 1 ? state.firstDivision : state.secondDivision).length);
     team.squad.forEach((player) => {
       player.age += 1;
       player.previousOverall = player.overall;
       player.previousForm = player.form;
       player.previousMorale = player.morale;
-      developPlayer(player, player.leagueMatches / divisionRounds);
+      developPlayer(player, player.leagueMatches / divisionRounds, boost);
       if (player.age > 33 && random() < 0.18) player.retired = true;
       player.value = Math.max(150000, Math.round(player.overall * player.overall * 13000));
       player.clause = Math.round(player.value * randInt(3, 10));
@@ -155,6 +157,7 @@ export function ageAndEvolveSquads(state) {
       }
     });
 
+    resetTrainingLog(team);
     team.squad = team.squad.filter((player) => !player.retired && !player.leftByContract);
 
     leftByContract.forEach((departed) => {

@@ -11,7 +11,7 @@ Rama de trabajo: `fm-evolution`. Léete primero `CLAUDE.md`.
 | 1 — Identidad y carrera | 🔄 En curso: 1A ✅ · 1B ✅ · 1C ✅ · 1D ✅ (Fase 1 completa) |
 | 2 — Jugadores al estilo FM | ✅ (ver riesgos de tamaño del guardado) |
 | 3 — Tácticas y motor de partido | ✅ (calibración provisional) |
-| 4 — Día a día | ⏳ |
+| 4 — Día a día | ✅ (ver limitaciones) |
 | 5 — Mercado | ⏳ |
 | 6 — Pulido | ⏳ |
 
@@ -153,12 +153,25 @@ Interfaz (Chromium real): 11 pantallas, 2 temporadas completas con el botón, **
 - **Limitaciones conocidas:** (1) «el más fuerte gana» depende de la semilla: el reparto inicial aleatorio de plantillas decide cuánto de dominante es el mejor club (65 % vs 39 %); el empate (23,5 %) y la victoria visitante (32,3 %) están cerca del borde de sus rangos. (2) El partido en directo solo cubre liga, no Copa ni internacionales. (3) Los equipos extranjeros simulados no tienen atributos y rinden de forma plana según su valoración. (4) Faltan roles por puesto y órdenes individuales; las formaciones afectan solo por las posiciones de los once. (5) Las posesiones fijan 48 fases por partido: no hay prórroga jugada (la Copa sigue resolviendo prórroga/penaltis aparte). (6) Los partidos del modo rápido ya no guardan texto de eventos: la pantalla de detalle lo genera al vuelo.
 - `STATE_VERSION` sin cambios (17): las partidas antiguas siguen cargando; la táctica se rellena al jugar. **El consumo de azar cambió** (campeón de la semilla 42 en `tests/season.test.js` revisado y sigue válido).
 
-### Fase 4 — Día a día
-- [ ] Entrenamiento semanal por áreas (físico, técnico, táctico, porteros) y cuerpo técnico (calidad del staff modifica el efecto).
-- [ ] Lesiones según la carga (minutos y entrenamiento) en lugar de tirada fija por partido.
-- [ ] Moral y dinámica del vestuario (promesas, minutos, resultados, líderes).
-- [ ] Rotaciones y fatiga acumulada con consecuencias en el motor de partido.
-- (Aceptación: pruebas deterministas que muestren que más carga ⇒ más lesiones y más forma, y que el descanso revierte; ningún jugador con condición < umbral inicia sin aviso.) Depende de Pregunta 7.
+### Fase 4 — Día a día ✅
+**Decisión provisional sobre la Pregunta 7 [REC, sin respuesta del jugador]:** se mantiene «1 fecha = 1 evento» y cada fecha cuenta como **una semana de entrenamiento**. Si el jugador prefiere calendario por días, se rehace en la Fase 6.
+
+**Hecho (`engine/training.js`, se ejecuta al inicio de cada fecha en `simulateMatchday`)**
+- Entrenamiento semanal por clubes: enfoque (equilibrado/físico/técnico/táctico/porteros) e intensidad (baja/media/alta), editable solo en el club del usuario (panel en la ficha del equipo). Cuerpo técnico (`team.staff`: preparación física, técnica, porteros) que modifica la recuperación y el efecto del entrenamiento.
+- Condición (`player.energy`): baja por minutos jugados (`minutesWeek`, lo rellena el motor de partido) y por la intensidad; se recupera cada semana según staff y edad. La condición baja resta rendimiento en el partido (`cond()` en `matchEngine.js`) y puntúa a la baja en la alineación automática.
+- Lesiones por carga: en partido, el riesgo sube con la fatiga media del equipo en el campo (`K.INJURY` 0,009 → 0,007 para compensar); en entrenamiento, riesgo semanal proporcional a la intensidad y a la fatiga.
+- Moral y forma: dependen de resultados (`team.lastResult`), minutos, personalidad (Temperamental/Leal) y un modificador simple de líderes. Ambas influyen un poco en el rendimiento.
+- Rotaciones: la IA vuelve a elegir alineación si algún titular está agotado (< 55) o lesionado. El usuario recibe en la bandeja el aviso «Revisa tu alineación».
+- El entrenamiento acumulado (`team.trainLog`) mejora el desarrollo anual por grupo de atributos (`trainingBoost` → `developPlayer`).
+
+**Evidencia [DATO]**
+- `npm test`: 73/73 (6 nuevas en `tests/training.test.js`: más intensidad ⇒ más lesiones y reproducible con semilla; más forma con más carga; jugar cada semana baja la condición y el descanso la recupera; el enfoque físico y un staff mejor aumentan el refuerzo físico y el crecimiento; ganar sube la moral y perder la baja; aviso al usuario y rotación de la IA; en una temporada completa < 1 % de titulares de la IA empiezan agotados).
+- `ui-smoke` 2 temporadas: 0 errores de consola; panel de entrenamiento comprobado en Chromium.
+- Calibración (60 temporadas): semilla 7 → goles 2,67, local 44,0 %, empate 23,2 %, visitante 32,8 %, campeón 91 pts, último 25 pts, el más fuerte gana 33 %; semilla 11 → 2,64 / 44,7 / 22,8 / 32,5 / 92 / 24 / **82 % (fuera de rango)**. La métrica «el más fuerte gana» sigue dependiendo de la semilla (ya pasaba en la Fase 3) [INTERP: no es un fallo de la Fase 4, pero no está resuelta].
+- Tiempo: benchmark ≈ 143 ms/temporada (antes ≈ 84–111 ms): +30 % por el paso semanal sobre todos los clubes. Guardado de 10 temporadas con 20+22 clubes: 2,88 M caracteres (< 3 M); para lograrlo `matchdaySummaries` conserva 3 en vez de 12.
+- Por cambio de azar: campeón de la semilla 42 en `tests/season.test.js` → «Club Deportivo Amarillo».
+
+**Limitaciones [INCERTIDUMBRE]:** (1) no hay promesas a jugadores; los «líderes» son solo un modificador simple de moral. (2) La mejora por entrenamiento se aplica al cerrar la temporada, no semana a semana. (3) El staff es fijo (no se contrata ni mejora). (4) La alineación del usuario no rota sola: solo recibe aviso; un lesionado titular del usuario no se sustituye automáticamente. (5) Parámetros (coste de energía, recuperación, riesgos) son estimaciones mías, no datos reales. (6) `STATE_VERSION` sin cambios (17): las partidas antiguas cargan y rellenan entrenamiento/staff al jugar.
 
 ### Fase 5 — Mercado
 - [ ] Ojeadores con informes de **precisión variable** (error dependiente de la calidad del ojeador; el atributo real nunca se muestra exacto).

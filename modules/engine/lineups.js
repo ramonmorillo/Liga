@@ -171,7 +171,8 @@ export function lineupStrength(team, lineup) {
 }
 
 export function playerScore(player) {
-  return player.overall * 0.62 + player.form * 0.18 + player.energy * 0.12 + player.morale * 0.08;
+  const tiredPenalty = player.energy < 55 ? (55 - player.energy) * 0.8 : 0;
+  return player.overall * 0.62 + player.form * 0.18 + player.energy * 0.12 + player.morale * 0.08 - tiredPenalty;
 }
 
 export function getCoachTacticalFit(team, lineup = team?.lineup) {

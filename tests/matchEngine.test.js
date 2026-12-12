@@ -97,7 +97,7 @@ test('cambios en directo: se cumplen los límites y el partido sigue siendo cohe
   const m = createMatch(strong, mid1, strong.lineup, mid1.lineup, random, {});
   playUntil(m, 45);
   const out = m.sides[0].players.find((p) => p.position === 'DEL');
-  const inn = m.sides[0].bench[0];
+  const inn = m.sides[0].bench.find((p) => p.position !== 'POR');
   assert.equal(substitute(m, 0, out.id, inn.id).ok, true);
   assert.ok(m.sides[0].players.includes(inn) && !m.sides[0].players.includes(out));
   assert.equal(substitute(m, 0, 'no-existe', inn.id).ok, false);

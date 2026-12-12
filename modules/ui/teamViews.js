@@ -6,6 +6,7 @@ import { buildPlayerStatusBadge, computePlayerStatus, ensurePlayerStatus } from 
 import { ensureSpecificPosition } from '../engine/positions.js';
 import { getTeamOffers, isPlayerMarketEligible, isTransferWindowOpen } from '../engine/transfers.js';
 import { playerCardView } from './playerCard.js';
+import { trainingPanel } from './trainingView.js';
 import { crestSvg, kitSvg, money, teamBadge } from './renderers.js';
 
 function clubHistoryBlock(state, team) {
@@ -238,6 +239,7 @@ export function teamDetailView(state) {
       <p><strong>Formación:</strong>
       <select data-action="formation" data-team="${team.id}">${Object.keys(FORMATIONS).map((f) => `<option value="${f}" ${team.lineup.formation === f ? 'selected' : ''}>${f}</option>`).join('')}</select></p>
       <div class="form-row">${Object.keys(TACTIC_OPTIONS).map((key) => `<label>${TACTIC_LABELS[key]} <select data-action="tactic" data-team="${team.id}" data-key="${key}">${TACTIC_OPTIONS[key].map((value) => `<option value="${value}" ${ensureTactics(team)[key] === value ? 'selected' : ''}>${value}</option>`).join('')}</select></label>`).join('')}</div>
+      ${trainingPanel(team, team.id === state.userTeamId)}
       <button class="btn" data-action="set-user-team" data-team="${team.id}">Controlar este equipo</button>
       <button class="btn" data-action="auto-team-lineup" data-team="${team.id}">Alineación óptima</button>
       <button class="btn danger" data-action="dismiss-coach" data-team="${team.id}" ${team.coach ? '' : 'disabled'}>Cesar entrenador</button>

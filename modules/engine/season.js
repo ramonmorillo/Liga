@@ -9,6 +9,7 @@ import { tickInjuries } from './playerStatus.js';
 import { ensureCompetitionsResolvedBeforeClosure, finalizeSeason, repairStuckSeasonTransition } from './seasonClose.js';
 import { ensureSponsorshipState, generateSponsorshipOffers, payRecurringSponsorships } from './sponsorships.js';
 import { updateBoard } from './board.js';
+import { runWeek } from './training.js';
 import { ensureSeasonSetup } from './tournaments.js';
 import { runAiTransferWindow } from './transfers.js';
 
@@ -32,6 +33,7 @@ export function simulateMatchday(state) {
   if (activeEvent) simulateDateByEvent(state, activeEvent, allReports);
 
   state.presetResults = {};
+  runWeek(state);
   const matchdaySummary = registerMatchdaySummary(state, allReports);
   updateBoard(state);
 

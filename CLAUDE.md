@@ -7,7 +7,7 @@ Juego de gestión de fútbol en el navegador: JavaScript puro con módulos ES, s
 Se publica como carpeta estática (GitHub Pages). Usuario final: un chico de 15 años que juega a Football Manager.
 Quien encarga el trabajo **no es programador**: explica las decisiones en lenguaje claro y no des nada por terminado sin haberlo comprobado.
 
-Estado actual: **Fases 0, 1, 2 y 3 terminadas**. Hoja de ruta y tareas pendientes en `ROADMAP.md`. Rama de trabajo: `fm-evolution`.
+Estado actual: **Fases 0, 1, 2, 3 y 4 terminadas**. Hoja de ruta y tareas pendientes en `ROADMAP.md`. Rama de trabajo: `fm-evolution`.
 
 ## Cómo ejecutar
 ```bash
@@ -39,6 +39,7 @@ No hay ciclos de importación (comprobado al cerrar la Fase 0).
 | Orquestación de temporada | `season.js` (simulateMatchday, initializeSeasonStructures), `dateRunner.js` (qué se juega en cada fecha), `seasonClose.js` (cierre: ascensos/descensos, premios, palmarés, nueva temporada) |
 | Calendario y competiciones | `rules.js` (state.rules: ascensos, equipos de la Copa, jornadas de liga), `calendar.js`, `scheduler.js` (liga ida/vuelta), `league.js` (jugar fecha de liga, clasificación), `cups.js` (eliminatorias), `tournaments.js` (alta/inventario de torneos), `tournamentSpecs.js` (formatos y alias; la Copa es dinámica: `cupFormatFor`), `europe.js` (ligas extranjeras simuladas), `europeSlots.js`, `externalTeams.js` |
 | Partido | `match.js` (fachada `simulateMatch`), `matchEngine.js` (motor por eventos: perfiles por atributos, ocasiones/xG, tarjetas, lesiones; constantes `K` de calibración; el generador `rand` se pasa explícito), `tactics.js`, `narration.js` (texto SIN azar), `liveMatch.js` (partido en directo del usuario), `attendance.js`, `matchRecord.js` (archivo de partidos), `lineups.js`, `positions.js`, `playerStatus.js` (lesiones, tendencia) |
+| Día a día | `training.js` (cada fecha = semana de entrenamiento: `runWeek` recupera/gasta condición, moral, forma, lesiones por carga; `team.training/staff/trainLog/lastResult`, `player.minutesWeek`; `trainingBoost` alimenta `progression.js`) |
 | Club | `board.js` (objetivos de la directiva y confianza del mánager), `inbox.js` (bandeja de mensajes), `archive.js` (al cerrar temporada pasa los partidos a tuplas cortas en `history.pastMatches`), `coaches.js`, `sponsorships.js`, `finance.js` (premios, libro de movimientos), `transfers.js` (mercado), `news.js`, `history.js`, `awards.js` |
 
 ### Flujo de una fecha

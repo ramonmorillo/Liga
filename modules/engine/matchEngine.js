@@ -24,7 +24,7 @@ export const K = {
   PENALTY: 0.011,
   YELLOW: 0.075,
   DIRECT_RED: 0.0035,
-  INJURY: 0.009,
+  INJURY: 0.007,
   OWN_GOAL: 0.012,
   RED_PENALTY: 0.9,
 };
@@ -36,7 +36,8 @@ const mean = (list, fn) => (list.length ? list.reduce((acc, p) => acc + fn(p), 0
 
 /** Perfil de un once: medias de atributos (1–20) por función, ajustadas por la condición física. */
 export function buildProfile(players) {
-  const cond = (p) => 0.9 + (0.1 * p.energy) / 100;
+  // Condición física, moral y forma modulan el rendimiento (equipos extranjeros simulados: valores planos).
+  const cond = (p) => (0.8 + (0.2 * p.energy) / 100) * (0.97 + (0.03 * (p.morale ?? 75)) / 100) * (0.97 + (0.03 * (p.form ?? 75)) / 100);
   const at = (p, key) => attr(p, key) * cond(p);
   const by = (pos) => players.filter((p) => p.position === pos);
   const [gk, def, mid, fwd] = [by('POR'), by('DEF'), by('MED'), by('DEL')];
@@ -59,7 +60,7 @@ function makeSide(team, lineup, tactics, coachPenalty) {
   const bench = (lineup.bench || []).map((id) => byId.get(id)).filter(Boolean);
   const side = {
     team, players, bench, tactics, coachPenalty, subs: 0, goals: 0, shots: 0, sot: 0, xg: 0, ball: 0, reds: 0,
-    yellow: new Set(), off: new Set(), talk: { attack: 1, defense: 1 },
+    yellow: new Set(), off: new Set(), talk: { attack: 1, defense: 1 }, start: [...players],
   };
   refreshSide(side);
   return side;
@@ -199,9 +200,12 @@ function attackPhase(m, a, d, aIdx, minute) {
     d.reds += 1;
     leavePitch(m, 1 - aIdx, culprit, false);
   }
-  if (injU < K.INJURY) {
-    const sideIdx = rand() < 0.5 ? aIdx : 1 - aIdx;
-    const hurt = pickWeighted(rand, m.sides[sideIdx].players, (p) => 22 - attr(p, 'res'));
+  const loadFactor = 1 + (100 - (d.players.reduce((acc, p) => acc + p.energy, 0) + a.players.reduce((acc, p) => acc + p.energy, 0)) / Math.max(1, d.players.length + a.players.length)) / 60;
+  if (injU < K.INJURY * loadFactor) {
+    // Más probable en el equipo más cansado y en los jugadores con menos condición.
+    const tired = (s) => 100 - s.players.reduce((acc, p) => acc + p.energy, 0) / Math.max(1, s.players.length);
+    const sideIdx = rand() < tired(m.sides[aIdx]) / Math.max(1, tired(m.sides[0]) + tired(m.sides[1])) ? aIdx : 1 - aIdx;
+    const hurt = pickWeighted(rand, m.sides[sideIdx].players, (p) => 22 - attr(p, 'res') + (100 - p.energy) / 4);
     const severity = ['leve', 'moderada', 'grave'][Math.floor(rand() * 3)];
     addEvent(m, minute, 'injury', sideIdx, hurt, { severity });
     leavePitch(m, sideIdx, hurt, true);
@@ -276,6 +280,10 @@ export function playUntil(m, untilMinute = 90) {
 export function finishMatch(m) {
   playUntil(m, 90);
   const [home, away] = m.sides;
+  [home, away].forEach((side) => {
+    side.start.forEach((p) => { p.minutesWeek = side.off.has(p.id) ? 60 : 90; });
+    side.players.forEach((p) => { if (!side.start.includes(p)) p.minutesWeek = 30; });
+  });
   const totalBall = Math.max(1, home.ball + away.ball);
   const homeGoals = home.goals;
   const awayGoals = away.goals;

@@ -29,6 +29,6 @@ export function registerMatchdaySummary(state, allReports) {
   };
 
   state.matchdaySummaries.push(summary);
-  state.matchdaySummaries = state.matchdaySummaries.slice(-12);
+  state.matchdaySummaries = state.matchdaySummaries.slice(-3);
   return summary;
 }

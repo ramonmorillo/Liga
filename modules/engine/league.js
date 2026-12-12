@@ -27,6 +27,8 @@ function applyResult(standings, homeTeam, awayTeam, result, homeLineup = null, a
     awayTeam.seasonStats.losses += 1;
     homeTeam.supporterMomentum += 5;
     awayTeam.supporterMomentum -= 5;
+    homeTeam.lastResult = 'W';
+    awayTeam.lastResult = 'L';
   } else if (result.homeGoals < result.awayGoals) {
     away.wins += 1;
     away.points += 3;
@@ -35,7 +37,11 @@ function applyResult(standings, homeTeam, awayTeam, result, homeLineup = null, a
     homeTeam.seasonStats.losses += 1;
     awayTeam.supporterMomentum += 5;
     homeTeam.supporterMomentum -= 5;
+    homeTeam.lastResult = 'L';
+    awayTeam.lastResult = 'W';
   } else {
+    homeTeam.lastResult = 'D';
+    awayTeam.lastResult = 'D';
     home.draws += 1;
     away.draws += 1;
     home.points += 1;

@@ -40,12 +40,12 @@ function ageDelta(group, age) {
  * `playedShare` (0–1) = partidos de liga jugados / jornadas: más minutos, más crecimiento.
  * El crecimiento se frena al acercarse al potencial oculto (`potential`, escala de partido); el declive no depende de él.
  */
-export function developPlayer(player, playedShare) {
+export function developPlayer(player, playedShare, boost = {}) {
   const room = Math.max(0, (player.potential - player.overall) / 5); // en puntos de atributo
   const growthFactor = Math.min(1, room / 2.5) * (0.7 + 0.6 * Math.max(0, Math.min(1, playedShare))) * (GROWTH_MULTIPLIER[player.personality] || 1);
   ATTRIBUTES.forEach((attr, i) => {
     const base = ageDelta(attr.group, player.age);
-    const expected = base > 0 ? base * growthFactor : base;
+    const expected = base > 0 ? base * growthFactor * (boost[attr.group] ?? 1) : base;
     const raw = expected + (random() - 0.5) * 0.9;
     const step = Math.floor(raw) + (chance(raw - Math.floor(raw)) ? 1 : 0);
     player.attrs[i] = Math.max(1, Math.min(20, player.attrs[i] + step));
