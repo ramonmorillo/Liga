@@ -1,0 +1,12 @@
+{
+  "name": "liga-manager",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Liga Manager: juego de gestión de fútbol en el navegador (JS puro, sin dependencias)",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "benchmark": "node tests/benchmark.js",
+    "start": "python3 -m http.server 8000"
+  }
+}

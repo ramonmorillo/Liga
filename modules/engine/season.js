@@ -1,3 +1,4 @@
+import { bindRng } from '../core/rng.js';
 import { allTeams } from '../core/state.js';
 import { listDateEvents, mapCompetitionLabel } from './calendar.js';
 import { ensureFreeCoachPool, resolveAiCoachVacancies } from './coaches.js';
@@ -11,6 +12,7 @@ import { ensureSeasonSetup } from './tournaments.js';
 import { runAiTransferWindow } from './transfers.js';
 
 export function simulateMatchday(state) {
+  bindRng(state); // cada punto de entrada usa el azar de SU partida
   ensureSeasonSetup(state);
   ensureSponsorshipState(state);
   repairStuckSeasonTransition(state);
@@ -59,6 +61,7 @@ export function simulateMatchday(state) {
 }
 
 export function initializeSeasonStructures(state) {
+  bindRng(state);
   ensureSeasonSetup(state);
   ensureSponsorshipState(state);
   payRecurringSponsorships(state);
