@@ -234,3 +234,8 @@ Petición del autor: pantallas más atractivas, botón de inicio, «Selecciona t
 |---|---|---|
 | Fase 0 | RNG con semilla + reestructuración (comportamiento equivalente) | Real Rojo |
 | 1B | Reglas por defecto 3 ascensos/descensos y Copa de Primera+Segunda (cambia el consumo de azar de la Copa); con reglas antiguas hash idéntico | Real Rojo (sin cambio) |
+
+### Rediseño de «Mi club»
+- Cabecera propia (escudo, estadio, afición, entrenador, presupuesto, equipaciones) y pestañas con iconos a ancho completo: Plantilla · Once y táctica · Entrenamiento · Patrocinio · Economía · Mercado · Palmarés.
+- La táctica (formación y 5 ajustes) pasa a «Once y táctica»; el entrenamiento y el cuerpo técnico (cesar/contratar) a «Entrenamiento».
+- Condición/forma/moral de la plantilla se ven como barras de color. Todos los `data-action` se mantienen igual. Sin cambios de motor ni de estado.

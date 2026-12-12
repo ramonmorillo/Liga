@@ -324,3 +324,17 @@ td .btn.primary, td .btn.danger { margin-right: 0.25rem; }
 .crest { vertical-align: middle; }
 .fold { margin: 0.8rem 0; }
 .fold summary { cursor: pointer; font-weight: 700; color: var(--muted); padding: 0.3rem 0; }
+
+/* Mi club rediseñado */
+.club-page { display: grid; gap: 0.9rem; }
+.club-hero { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.club-hero-main { flex: 1 1 260px; min-width: 0; }
+.club-hero-main h2 { margin: 0 0 0.2rem; }
+.club-tabs { display: flex; gap: 0.4rem; overflow-x: auto; padding-bottom: 0.2rem; }
+.club-tab { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.55rem 0.9rem; border-radius: 999px; border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.05); color: inherit; font: inherit; cursor: pointer; }
+.club-tab.on { background: var(--club); color: #fff; border-color: transparent; font-weight: 700; }
+.minibars { display: grid; gap: 3px; min-width: 70px; }
+.mb { display: block; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.12); overflow: hidden; }
+.mb i { display: block; height: 100%; }
+.mb i.hi { background: #3ecf6e; } .mb i.mid { background: #f2c230; } .mb i.lo { background: #e5484d; }
+@media (max-width: 720px) { .club-hero .kit-row { display: none; } }
