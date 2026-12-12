@@ -30,7 +30,7 @@ const server = http.createServer((req, res) => {
   page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) errors.push(`[${m.type()}] ${m.text()}`); });
   page.on('pageerror', (e) => errors.push(`[pageerror] ${e.message}`));
   page.on('response', (r) => { if (r.status() >= 400) errors.push(`[http ${r.status()}] ${r.url()}`); });
-  page.on('dialog', async (d) => { alerts += 1; await d.accept(); });
+  page.on('dialog', async (d) => { alerts += 1; errors.push(`[diálogo del navegador] ${d.message()}`); await d.accept(); });
 
   const visitAllViews = async () => {
     const labels = await page.$$eval('#main-nav button', (b) => b.map((x) => x.textContent.trim()));
@@ -43,6 +43,14 @@ const server = http.createServer((req, res) => {
 
   await page.goto(url);
   await page.waitForSelector('#view-root *');
+  // Pantalla de nueva partida: clubes reales (borrador), un club de Segunda, nombre de mánager.
+  await page.waitForSelector('[data-action="start-game"]');
+  await page.selectOption('#ng-division', '2');
+  await page.check('input[name="club"][value="d2-3"]');
+  await page.fill('#ng-manager', 'Prueba <b>');
+  await page.click('[data-action="start-game"]');
+  await page.waitForSelector('#main-nav button');
+  if (await page.isHidden('#review-banner')) errors.push('[falta aviso] LISTA PENDIENTE DE REVISIÓN no visible');
   const views = await visitAllViews();
   const startSeason = await page.textContent('#season-label');
   let clicks = 0;
@@ -56,6 +64,17 @@ const server = http.createServer((req, res) => {
     }
   }
   await visitAllViews();
+  // «Continuar»: varias fechas seguidas sin errores.
+  await page.click('#main-nav button:first-child');
+  if (await page.$('[data-action="simulate-many"]')) await page.click('[data-action="simulate-many"]');
+  // Móvil (390 px): ninguna pantalla debe desbordar horizontalmente.
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const label of await page.$$eval('#main-nav button', (b) => b.map((x) => x.textContent.trim()))) {
+    await page.click(`#main-nav button:has-text("${label}")`);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    if (wide) errors.push(`[desborda en móvil] ${label}`);
+  }
+  await page.setViewportSize({ width: 1200, height: 900 });
   await page.click('#main-nav button:first-child');
   if (SHOT) await page.screenshot({ path: SHOT });
   const endSeason = await page.textContent('#season-label');

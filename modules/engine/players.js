@@ -1,9 +1,14 @@
 import { euNationalities, namePools, nonEuNationalities } from '../../data/names.js';
 import { pick, randInt, random, uid } from '../core/rng.js';
 import { allTeams, START_YEAR } from '../core/state.js';
+import { generateAttributes, overallFromAttrs } from './attributes.js';
 import { autoPickLineup } from './lineups.js';
 import { computePlayerStatus, ensurePlayerStatus } from './playerStatus.js';
+import { developPlayer, PERSONALITIES } from './progression.js';
+import { resetTrainingLog, trainingBoost } from './training.js';
 import { createSpecificPosition } from './positions.js';
+import { roundsForTeams } from './rules.js';
+import { marketValue } from './valuation.js';
 
 function createContractEndYear(currentYear = START_YEAR) {
   return currentYear + randInt(1, 5);
@@ -13,12 +18,16 @@ export function createPlayer(teamId, idx, position, base, nonEuRemaining, age = 
   const isNonEu = nonEuRemaining > 0 && random() < 0.14;
   const nationality = isNonEu ? pick(nonEuNationalities) : pick(euNationalities);
   const pools = namePools[nationality] || namePools.España;
-  const overall = Math.max(47, Math.min(92, Math.round(base + randInt(-8, 8))));
+  const target = Math.max(47, Math.min(92, Math.round(base + randInt(-8, 8))));
+  const id = uid(`${teamId}-p`);
+  const specificPosition = createSpecificPosition(position, id);
+  const attrs = generateAttributes(specificPosition, target);
+  const overall = overallFromAttrs(attrs, specificPosition);
   const potential = Math.max(overall, Math.min(95, overall + randInt(1, 9)));
-  const value = Math.max(250000, Math.round(overall * overall * 13500 + randInt(-220000, 220000)));
+  const contractEndYear = createContractEndYear(currentYear);
+  const value = Math.max(250000, Math.round(marketValue({ overall, potential, age, position }, contractEndYear - currentYear) + randInt(-220000, 220000)));
   const clause = Math.round(value * randInt(3, 9));
 
-  const id = uid(`${teamId}-p`);
   return {
     id,
     name: pick(pools.first),
@@ -26,7 +35,8 @@ export function createPlayer(teamId, idx, position, base, nonEuRemaining, age = 
     age,
     nationality,
     position,
-    specificPosition: createSpecificPosition(position, id),
+    specificPosition,
+    attrs,
     overall,
     potential,
     form: randInt(60, 90),
@@ -35,11 +45,12 @@ export function createPlayer(teamId, idx, position, base, nonEuRemaining, age = 
     value,
     clause,
     nonEu: isNonEu,
+    personality: pick(PERSONALITIES),
     seasonGoals: 0,
     leagueGoals: 0,
     leagueMatches: 0,
     seasonConceded: 0,
-    contractEndYear: createContractEndYear(currentYear),
+    contractEndYear,
     history: { seasons: 0, clubs: [], goals: 0, titles: [] },
     previousOverall: overall,
     previousForm: null,
@@ -113,16 +124,15 @@ export function ageAndEvolveSquads(state) {
 
   allTeams(state).forEach((team) => {
     const leftByContract = [];
+    const boost = trainingBoost(team);
+    const divisionRounds = roundsForTeams((team.division === 1 ? state.firstDivision : state.secondDivision).length);
     team.squad.forEach((player) => {
       player.age += 1;
       player.previousOverall = player.overall;
       player.previousForm = player.form;
       player.previousMorale = player.morale;
-      const growth = player.age < 24 ? randInt(0, 3) : player.age > 31 ? randInt(-3, 0) : randInt(-1, 1);
-      player.overall = Math.max(45, Math.min(player.potential, player.overall + growth));
+      developPlayer(player, player.leagueMatches / divisionRounds, boost);
       if (player.age > 33 && random() < 0.18) player.retired = true;
-      player.value = Math.max(150000, Math.round(player.overall * player.overall * 13000));
-      player.clause = Math.round(player.value * randInt(3, 10));
       player.history.seasons += 1;
       player.history.goals += player.seasonGoals;
       ensurePlayerStatus(player);
@@ -145,8 +155,11 @@ export function ageAndEvolveSquads(state) {
           });
         }
       }
+      player.value = marketValue(player, Math.max(0, (player.contractEndYear || state.year) - state.year));
+      player.clause = Math.round(player.value * randInt(3, 10));
     });
 
+    resetTrainingLog(team);
     team.squad = team.squad.filter((player) => !player.retired && !player.leftByContract);
 
     leftByContract.forEach((departed) => {

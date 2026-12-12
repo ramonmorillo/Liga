@@ -1,11 +1,10 @@
 // Guardado en el navegador: localStorage y exportar/importar JSON.
 import { SAVE_KEY, deserializeState, serializeState } from '../core/save.js';
-import { compactOldMatches } from '../engine/archive.js';
-import { createNewGame } from '../engine/newGame.js';
+import { stripMatchDetail } from '../engine/archive.js';
 
 /**
  * Guarda en localStorage sin lanzar excepciones. Devuelve { ok, emergency, error }.
- * Si no cabe (cuota llena), compacta TODOS los partidos archivados y lo reintenta una vez.
+ * Si no cabe (cuota llena), vacía el detalle de los partidos de la temporada en curso y lo reintenta una vez.
  */
 export function saveGame(state) {
   try {
@@ -13,7 +12,7 @@ export function saveGame(state) {
     return { ok: true, emergency: false };
   } catch {
     try {
-      compactOldMatches(state, 0);
+      stripMatchDetail(state);
       localStorage.setItem(SAVE_KEY, serializeState(state));
       return { ok: true, emergency: true };
     } catch (error) {
@@ -22,7 +21,7 @@ export function saveGame(state) {
   }
 }
 
-export function loadGame() {
+function loadGame() {
   const raw = localStorage.getItem(SAVE_KEY);
   return raw ? deserializeState(raw) : null;
 }
@@ -32,7 +31,7 @@ export function clearGame() {
 }
 
 export function ensureGame() {
-  return loadGame() || createNewGame();
+  return loadGame();
 }
 
 export function exportGame(state) {

@@ -22,7 +22,7 @@ export function registerFinancialEvent(state, team, payload) {
   team.financialHistory = team.financialHistory.slice(0, 120);
   state.history.financialEvents = state.history.financialEvents || [];
   state.history.financialEvents.unshift(event);
-  state.history.financialEvents = state.history.financialEvents.slice(0, 600);
+  state.history.financialEvents = state.history.financialEvents.slice(0, 300);
 }
 
 const PRIZE_AMOUNTS = {

@@ -8,8 +8,10 @@ import { addNews, registerMatchdaySummary } from './news.js';
 import { tickInjuries } from './playerStatus.js';
 import { ensureCompetitionsResolvedBeforeClosure, finalizeSeason, repairStuckSeasonTransition } from './seasonClose.js';
 import { ensureSponsorshipState, generateSponsorshipOffers, payRecurringSponsorships } from './sponsorships.js';
+import { updateBoard } from './board.js';
+import { runWeek } from './training.js';
 import { ensureSeasonSetup } from './tournaments.js';
-import { runAiTransferWindow } from './transfers.js';
+import { runAiTransferWindow } from './marketAI.js';
 
 export function simulateMatchday(state) {
   bindRng(state); // cada punto de entrada usa el azar de SU partida
@@ -30,7 +32,10 @@ export function simulateMatchday(state) {
   const allReports = [];
   if (activeEvent) simulateDateByEvent(state, activeEvent, allReports);
 
+  state.presetResults = {};
+  runWeek(state);
   const matchdaySummary = registerMatchdaySummary(state, allReports);
+  updateBoard(state);
 
   if (!state.winterWindowOpened && state.currentMatchday >= Math.ceil(state.maxMatchday / 2)) {
     state.transferWindow = 'winter';

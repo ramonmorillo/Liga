@@ -90,8 +90,14 @@ export function playTournamentEvent(state, tournament, dateEvent) {
   if (isFirstLegOfRound && !round.pairs.length) {
     const previousRound = tournament.rounds[tournament.rounds.indexOf(round) - 1];
     let entrants = previousRound?.winners?.length ? previousRound.winners : tournament.participants;
-    entrants = shuffle((entrants || []).filter(Boolean));
-    round.pairs = createPairingsFromEntrants(entrants);
+    // Equipos exentos de la 1.ª ronda (Copa con cuadro incompleto): pasan directamente a la siguiente.
+    const exempt = new Set(previousRound ? [] : tournament.byeIds || []);
+    const byes = (entrants || []).filter((team) => team && exempt.has(team.id));
+    entrants = shuffle((entrants || []).filter((team) => team && !exempt.has(team.id)));
+    round.pairs = [
+      ...createPairingsFromEntrants(entrants),
+      ...byes.map((team) => ({ homeRef: team, awayRef: null, byeWinner: team, legs: [] })),
+    ];
     round.matches = [];
   }
 

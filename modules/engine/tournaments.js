@@ -1,7 +1,17 @@
 import { shuffle } from '../core/rng.js';
 import { getTeamById } from '../core/state.js';
-import { buildSeasonCalendar, ensureTournamentCalendarEvents, repairInternationalCalendarState, updateRoundDatesFromCalendar } from './calendar.js';
-import { createTournamentTemplate, getTournament, setTournament, TOURNAMENT_SPECS } from './tournamentSpecs.js';
+import { buildSeasonCalendar, ensureTournamentCalendarEvents, updateRoundDatesFromCalendar } from './calendar.js';
+import { bracketSize, cupTeams } from './rules.js';
+import { createTournamentTemplate, getTournament, setTournament, tournamentSpecs } from './tournamentSpecs.js';
+
+const byPrestige = (a, b) => b.prestige - a.prestige || a.id.localeCompare(b.id);
+
+/** Equipos que se saltan la 1.ª ronda de la Copa cuando el nº de equipos no es potencia de 2: los de mayor prestigio. */
+function cupByeIds(state) {
+  const teams = cupTeams(state);
+  const missing = bracketSize(teams.length) - teams.length;
+  return [...teams].sort(byPrestige).slice(0, missing).map((team) => team.id);
+}
 
 function normalizeCupParticipants(participants, slots = 16) {
   const trimmed = [...participants].slice(0, slots);
@@ -45,7 +55,10 @@ function deriveTournamentParticipants(state, key) {
   }
 
   if (key === 'cup') {
-    return normalizeCupParticipants(state.firstDivision.map((team) => ({ id: team.id, name: team.name })), 16);
+    const teams = cupTeams(state);
+    const size = bracketSize(teams.length);
+    if (teams.length === size) return normalizeCupParticipants(teams.map((team) => ({ id: team.id, name: team.name })), size);
+    return [...teams].sort(byPrestige).map((team) => ({ id: team.id, name: team.name }));
   }
 
   const ext = state.europeExternal?.leagues || [];
@@ -71,7 +84,7 @@ function hasValidTournamentShape(tournament, spec) {
 }
 
 export function ensureTournamentInventory(state) {
-  Object.values(TOURNAMENT_SPECS).forEach((spec) => {
+  Object.values(tournamentSpecs(state)).forEach((spec) => {
     const required = state.season >= spec.requiredFromSeason;
     if (!required) {
       setTournament(state, spec.key, null);
@@ -86,6 +99,8 @@ export function ensureTournamentInventory(state) {
       tournament = createTournamentTemplate(spec.key, spec.title, spec.roundFormat, participants);
       tournament.season = state.season;
       tournament.editionId = `${spec.key}:S${state.season}`;
+      const byeIds = spec.key === 'cup' ? cupByeIds(state) : [];
+      if (byeIds.length) tournament.byeIds = byeIds;
       setTournament(state, spec.key, tournament);
     } else {
       tournament.title = spec.title;
@@ -158,7 +173,6 @@ export function rebuildSeasonCompetitionState(state, { forceCalendar = false } =
   const needsCalendar = forceCalendar || !Array.isArray(state.seasonCalendar) || !state.seasonCalendar.length || !state.seasonCalendar[0]?.type || state.calendarVersion !== 4;
   if (needsCalendar) buildSeasonCalendar(state);
   setupSeasonTournaments(state);
-  repairInternationalCalendarState(state);
   ensureTournamentInventory(state);
   dedupeAndFreezeInternationalPalmares(state);
 }

@@ -1,4 +1,5 @@
 import { compactOldMatches } from './archive.js';
+import { evaluateSeasonObjective, setSeasonObjective } from './board.js';
 import { allTeams, getTeamById, sortStandings } from '../core/state.js';
 import { getSeasonAwards } from './awards.js';
 import { priorityByType } from './calendar.js';
@@ -12,7 +13,8 @@ import { autoPickLineup } from './lineups.js';
 import { ageAndEvolveSquads, resetSeasonStats } from './players.js';
 import { generateDoubleRoundRobin } from './scheduler.js';
 import { generateSponsorshipOffers, payRecurringSponsorships } from './sponsorships.js';
-import { getTournament, getTournamentSpec, TOURNAMENT_SPECS } from './tournamentSpecs.js';
+import { totalLeagueRounds } from './rules.js';
+import { getTournament, getTournamentSpec, tournamentSpecs } from './tournamentSpecs.js';
 import { ensureTournamentInventory, rebuildSeasonCompetitionState } from './tournaments.js';
 
 function registerInternationalPalmares(state, competitionKey, competitionName, championName, runnerUpName = null, finalScore = null) {
@@ -44,7 +46,7 @@ function runnerUpAndScoreFromFinal(finalMatch, championTeamId) {
 
 function validateInternationalEditionForHistory(state, key) {
   const tournament = getTournament(state, key);
-  const spec = getTournamentSpec(key);
+  const spec = getTournamentSpec(key, state);
   if (!spec || state.season < spec.requiredFromSeason) return { shouldRegister: false };
   if (tournament?.skipped) return { shouldRegister: false };
   if (!tournament?.championTeamId || !tournament?.championName) {
@@ -92,7 +94,7 @@ function storeSeasonFinalStandings(state) {
 }
 
 function requiredTournaments(state) {
-  return Object.values(TOURNAMENT_SPECS)
+  return Object.values(tournamentSpecs(state))
     .filter((spec) => state.season >= spec.requiredFromSeason)
     .map((spec) => ({ key: spec.key, exists: true }))
     .filter(({ key }) => !getTournament(state, key)?.skipped);
@@ -142,10 +144,12 @@ export function ensureCompetitionsResolvedBeforeClosure(state) {
 export function finalizeSeason(state) {
   sortStandings(state.firstStandings);
   sortStandings(state.secondStandings);
+  evaluateSeasonObjective(state);
 
   const firstChampion = getTeamById(state, state.firstStandings[0].teamId);
-  const promoted = state.secondStandings.slice(0, 2).map((row) => getTeamById(state, row.teamId));
-  const relegated = state.firstStandings.slice(-2).map((row) => getTeamById(state, row.teamId));
+  const { promotions } = state.rules;
+  const promoted = state.secondStandings.slice(0, promotions).map((row) => getTeamById(state, row.teamId));
+  const relegated = state.firstStandings.slice(-promotions).map((row) => getTeamById(state, row.teamId));
   const secondChampion = getTeamById(state, state.secondStandings[0]?.teamId);
 
   const cup = getTournament(state, 'cup');
@@ -241,8 +245,8 @@ export function finalizeSeason(state) {
   state.europeExternal.leagues = external.leagues;
   state.europeExternal.history.push(external);
 
-  const stayFirst = state.firstStandings.slice(0, 14).map((row) => getTeamById(state, row.teamId));
-  const staySecond = state.secondStandings.slice(2).map((row) => getTeamById(state, row.teamId));
+  const stayFirst = state.firstStandings.slice(0, state.firstStandings.length - promotions).map((row) => getTeamById(state, row.teamId));
+  const staySecond = state.secondStandings.slice(promotions).map((row) => getTeamById(state, row.teamId));
 
   state.firstDivision = [...stayFirst, ...promoted].map((team) => ({ ...team, division: 1 }));
   state.secondDivision = [...relegated, ...staySecond].map((team) => ({ ...team, division: 2 }));
@@ -255,14 +259,16 @@ export function finalizeSeason(state) {
 
   const seasonKey = `S${state.season}`;
   const existingMoves = state.history.transfersBySeason[seasonKey] || [];
-  state.history.transfersBySeason[seasonKey] = [...state.transferHistory, ...existingMoves].slice(0, 500);
+  state.history.transfersBySeason[seasonKey] = [...state.transferHistory, ...existingMoves].slice(0, 250);
   state.transferHistory = [];
+  // Las ofertas ya resueltas de temporadas pasadas no hacen falta: solo se guardan las abiertas.
+  state.transferOffers = (state.transferOffers || []).filter((offer) => ['pending', 'counter'].includes(offer.status) && offer.season >= state.season);
 
   state.season += 1;
   state.year += 1;
   compactOldMatches(state);
   state.currentMatchday = 1;
-  state.maxMatchday = (state.firstDivision.length - 1) * 2;
+  state.maxMatchday = totalLeagueRounds(state);
   state.transferWindow = 'summer';
   state.winterWindowOpened = false;
   state.results = { d1: {}, d2: {} };
@@ -277,6 +283,7 @@ export function finalizeSeason(state) {
   payRecurringSponsorships(state);
   generateSponsorshipOffers(state);
   archivePlayers(state);
+  setSeasonObjective(state);
 }
 
 export function repairStuckSeasonTransition(state) {

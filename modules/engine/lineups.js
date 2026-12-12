@@ -113,14 +113,6 @@ export function autoPickLineup(team, formation = team.tactics?.formation || '4-3
   return { formation: resolvedFormation, starters, bench, starterSlots };
 }
 
-export function validateLineup(team, lineup) {
-  if (!lineup?.starters?.length) return false;
-  if (lineup.starters.length !== 11) return false;
-  const unique = new Set(lineup.starters);
-  if (unique.size !== 11) return false;
-  return lineup.starters.every((id) => team.squad.some((player) => player.id === id));
-}
-
 export function ensureLineupSlots(team) {
   if (!team?.lineup) {
     team.lineup = autoPickLineup(team, team?.tactics?.formation);
@@ -164,14 +156,9 @@ export function swapLineupPlayer(team, slotId, incomingPlayerId) {
   };
 }
 
-export function lineupStrength(team, lineup) {
-  const starters = lineup.starters.map((id) => team.squad.find((player) => player.id === id)).filter(Boolean);
-  if (!starters.length) return team.strength;
-  return starters.reduce((total, player) => total + playerScore(player), 0) / starters.length;
-}
-
 export function playerScore(player) {
-  return player.overall * 0.62 + player.form * 0.18 + player.energy * 0.12 + player.morale * 0.08;
+  const tiredPenalty = player.energy < 55 ? (55 - player.energy) * 0.8 : 0;
+  return player.overall * 0.62 + player.form * 0.18 + player.energy * 0.12 + player.morale * 0.08 - tiredPenalty;
 }
 
 export function getCoachTacticalFit(team, lineup = team?.lineup) {

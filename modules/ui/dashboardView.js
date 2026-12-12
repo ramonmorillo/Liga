@@ -1,5 +1,7 @@
 import { getTeamById } from '../core/state.js';
 import { isTransferWindowOpen } from '../engine/transfers.js';
+import { findLiveFixture } from '../engine/liveMatch.js';
+import { boardCard } from './inboxView.js';
 
 export function dashboardView(state) {
   const userTeam = getTeamById(state, state.userTeamId);
@@ -12,8 +14,11 @@ export function dashboardView(state) {
       <p>Mercado: <strong>${isTransferWindowOpen(state) ? state.transferWindow : 'cerrado'}</strong></p>
       <p>Afición: <strong>${userTeam?.fanMood || 'expectante'}</strong> · Entrenador: <strong>${userTeam?.coach?.name || '—'}</strong> (${userTeam?.coach?.status || 'estable'})</p>
       <button class="btn primary" data-action="simulate">Simular fecha</button>
+      <button class="btn" data-action="simulate-many" title="Simula hasta 5 fechas; se detiene si llega un mensaje nuevo">Continuar (hasta 5 fechas o aviso)</button>
+      ${findLiveFixture(state) ? '<button class="btn" data-action="live-start">Jugar mi partido en directo</button>' : ''}
       <button class="btn" data-action="auto-lineups">Restaurar alineaciones óptimas</button>
     </section>
+    ${boardCard(state)}
     <section class="card">
       <h2>Última semana simulada</h2>
       <p class="small">${latest ? `Semana ${latest.matchday} · Partido destacado: ${latest.bigMatch}` : 'Aún sin semanas simuladas.'}</p>
