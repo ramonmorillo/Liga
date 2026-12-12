@@ -50,6 +50,11 @@ function clubHistoryBlock(state, team) {
   </section>`;
 }
 
+function miniBars(player) {
+  const bar = (label, v) => `<span class="mb" title="${label} ${v}"><i style="width:${Math.max(0, Math.min(100, v))}%" class="${v < 40 ? 'lo' : v < 70 ? 'mid' : 'hi'}"></i></span>`;
+  return `<div class="minibars">${bar('Condición', player.energy)}${bar('Forma', player.form)}${bar('Moral', player.morale)}</div>`;
+}
+
 export function teamsView(state) {
   const block = (title, teams) => `<section class="card"><h3>${title}</h3><div class="table-wrap"><table><thead><tr><th>Equipo</th><th>Div</th><th>Entrenador</th><th>Afición</th><th>Estadio</th><th>Presupuesto</th><th></th></tr></thead><tbody>
   ${teams.map((team) => `<tr><td>${teamBadge(team)}</td><td>${team.division}</td><td>${team.coach?.name || '<span class="danger">Vacante</span>'}</td><td>${team.fanMood}</td><td>${team.stadium.name}</td><td>${money(team.budget)}</td><td><button class="btn" data-team="${team.id}" data-action="team-detail">Ver</button></td></tr>`).join('')}
@@ -76,7 +81,8 @@ export function teamDetailView(state) {
   state.ui = state.ui || { teamDetailTab: 'squad', selectedPlayerId: null };
   const tabs = [
     { key: 'squad', label: 'Plantilla' },
-    { key: 'lineup', label: 'Once titular' },
+    { key: 'lineup', label: 'Once y táctica' },
+    { key: 'training', label: 'Entrenamiento' },
     { key: 'sponsor', label: 'Patrocinio' },
     { key: 'economy', label: 'Economía' },
     { key: 'offers', label: 'Mercado' },
@@ -106,7 +112,7 @@ export function teamDetailView(state) {
       <td>${ratingCell(player)}</td>
       <td>Hasta ${player.contractEndYear || '—'}</td>
       <td>${contractLeft} temp.</td>
-      <td>${player.energy}/${player.form}/${player.morale}</td>
+      <td>${miniBars(player)}</td>
       <td>${player.seasonGoals}</td>
       <td>${releaseAllowed ? `<button class="btn danger" data-action="release-player" data-team="${team.id}" data-player="${player.id}">Dar carta de libertad</button>` : '<span class="small">No recomendado</span>'}</td>
     </tr>`;
@@ -121,7 +127,7 @@ export function teamDetailView(state) {
   const squadTab = `<section class="card">
       <h3>Plantilla</h3>
       ${selectedPlayer ? playerCardView(state, selectedPlayer, selectedStatus, userTeam) : ''}
-      <div class="table-wrap"><table><thead><tr><th>Jugador</th><th>Estado</th><th>Pos</th><th>Edad</th><th>Nac.</th><th>Med</th><th>Contrato</th><th>Restante</th><th>E/F/M</th><th>Goles</th><th>Acciones</th></tr></thead><tbody>
+      <div class="table-wrap"><table><thead><tr><th>Jugador</th><th>Estado</th><th>Pos</th><th>Edad</th><th>Nac.</th><th>Med</th><th>Contrato</th><th>Restante</th><th title="Condición / Forma / Moral">Cond · Forma · Moral</th><th>Goles</th><th>Acciones</th></tr></thead><tbody>
       ${sorted.map(playerRow).join('')}
       </tbody></table></div>
     </section>`;
@@ -180,7 +186,7 @@ export function teamDetailView(state) {
   const coachFit = getCoachTacticalFit(team, team.lineup);
   const selectedSlot = state.ui.selectedLineupSlot || lineupSlots[0]?.slotId;
   const lineupTab = `<section class="card">
-      <h3>Once titular y táctica</h3>
+      <h3>Once titular</h3>
       <p class="small">Ajuste entrenador: <strong>${Math.round(coachFit.fit * 100)}%</strong> · Impacto ${coachFit.penalty < 1 ? 'penalización' : 'bonificación'} x${coachFit.penalty.toFixed(2)} · ${coachFit.reason}</p>
       <div class="pitch">
         <div class="pitch-zone defensive"></div>
@@ -247,27 +253,37 @@ export function teamDetailView(state) {
       </tbody></table></div>
     </section>`;
 
-  return `<div class="grid two">
-    <section class="card">
-      <div class="club-head">${crestSvg(team, 72)}<div><h2>${team.name}</h2><p>División ${team.division} · Estilo ${team.style}</p></div></div>
+  const editable = isOwnTeam;
+  const coachBlock = `<section class="card"><h3>Cuerpo técnico</h3>
       <p><strong>Entrenador:</strong> ${team.coach ? `${team.coach.name} (${team.coach.age}) · ${team.coach.style}` : '<span class="danger">Vacante abierta</span>'}</p>
-      <p><strong>Estadio:</strong> ${team.stadium.name} (${team.stadium.capacity.toLocaleString('es-ES')})</p>
-      <p><strong>Afición:</strong> ${team.fanMood} · Media ${avgAttendance.toLocaleString('es-ES')}</p>
-      <p><strong>Formación:</strong>
-      <select data-action="formation" data-team="${team.id}">${Object.keys(FORMATIONS).map((f) => `<option value="${f}" ${team.lineup.formation === f ? 'selected' : ''}>${f}</option>`).join('')}</select></p>
-      <div class="form-row">${Object.keys(TACTIC_OPTIONS).map((key) => `<label>${TACTIC_LABELS[key]} <select data-action="tactic" data-team="${team.id}" data-key="${key}">${TACTIC_OPTIONS[key].map((value) => `<option value="${value}" ${ensureTactics(team)[key] === value ? 'selected' : ''}>${value}</option>`).join('')}</select></label>`).join('')}</div>
-      ${trainingPanel(team, team.id === state.userTeamId)}
-      ${isOwnTeam ? '' : `<button class="btn" data-action="set-user-team" data-team="${team.id}">Controlar este equipo</button>`}
-      <button class="btn" data-action="auto-team-lineup" data-team="${team.id}">Alineación óptima</button>
       <button class="btn danger" data-action="dismiss-coach" data-team="${team.id}" ${team.coach ? '' : 'disabled'}>Cesar entrenador</button>
       <details class="fold"><summary>Entrenadores libres</summary>
       <div class="table-wrap"><table><thead><tr><th>Nombre</th><th>Nac.</th><th>Estilo</th><th>Nivel</th><th>Coste anual</th><th></th></tr></thead><tbody>
       ${freeCoaches.map((coach) => `<tr><td>${coach.name}</td><td>${coach.nationality || 'España'}</td><td>${coach.style}</td><td>${coach.rating}</td><td>${money(coach.salary || 0)}</td><td><button class="btn" data-action="hire-coach" data-team="${team.id}" data-coach="${coach.id}" ${team.coach ? 'disabled' : ''}>Contratar</button></td></tr>`).join('') || '<tr><td colspan="6">No hay técnicos libres.</td></tr>'}
       </tbody></table></div>
       </details>
+    </section>`;
+  const trainingTab = `<section class="card">${trainingPanel(team, editable)}</section>${coachBlock}`;
+  const tacticsBar = `<section class="card"><h3>Táctica</h3>
+      <p><strong>Formación:</strong>
+      <select data-action="formation" data-team="${team.id}">${Object.keys(FORMATIONS).map((f) => `<option value="${f}" ${team.lineup.formation === f ? 'selected' : ''}>${f}</option>`).join('')}</select></p>
+      <div class="form-row">${Object.keys(TACTIC_OPTIONS).map((key) => `<label>${TACTIC_LABELS[key]} <select data-action="tactic" data-team="${team.id}" data-key="${key}">${TACTIC_OPTIONS[key].map((value) => `<option value="${value}" ${ensureTactics(team)[key] === value ? 'selected' : ''}>${value}</option>`).join('')}</select></label>`).join('')}</div>
+      <button class="btn" data-action="auto-team-lineup" data-team="${team.id}">Alineación óptima</button>
+    </section>`;
+  const tabIcons = { squad: '👥', lineup: '📋', training: '🏋️', economy: '💶', sponsor: '🤝', offers: '🔁', honours: '🏆' };
+  const body = { squad: squadTab, lineup: tacticsBar + lineupTab, training: trainingTab, sponsor: sponsorTab, economy: economyTab, offers: offersTab, honours: honoursTab }[activeTab];
+  return `<div class="club-page">
+    <section class="card club-hero" style="--accent:var(--club)">
+      ${crestSvg(team, 84)}
+      <div class="club-hero-main">
+        <h2>${team.name}</h2>
+        <p class="small">División ${team.division} · Estilo ${team.style} · ${team.stadium.name} (${team.stadium.capacity.toLocaleString('es-ES')}) · Afición ${team.fanMood} · Media ${avgAttendance.toLocaleString('es-ES')}</p>
+        <p><strong>Entrenador:</strong> ${team.coach ? `${team.coach.name} (${team.coach.age}) · ${team.coach.style}` : '<span class="danger">Vacante</span>'} · <strong>Presupuesto:</strong> ${money(team.budget)}</p>
+        ${isOwnTeam ? '' : `<button class="btn cta" data-action="set-user-team" data-team="${team.id}">Controlar este equipo</button>`}
+      </div>
       <div class="kit-row"><div><h5>Primera</h5>${kitSvg(team.kits.primary, 72, team.sponsorship?.currentSponsor || '')}</div><div><h5>Segunda</h5>${kitSvg(team.kits.away, 72, team.sponsorship?.currentSponsor || '')}</div></div>
-      <div class="tabs">${tabs.map((tab) => `<button class="btn ${activeTab === tab.key ? 'primary' : ''}" data-action="team-tab" data-tab="${tab.key}">${tab.label}</button>`).join('')}</div>
     </section>
-    ${activeTab === 'squad' ? squadTab : activeTab === 'lineup' ? lineupTab : activeTab === 'sponsor' ? sponsorTab : activeTab === 'economy' ? economyTab : activeTab === 'offers' ? offersTab : honoursTab}
+    <div class="club-tabs">${tabs.map((tab) => `<button class="club-tab ${activeTab === tab.key ? 'on' : ''}" data-action="team-tab" data-tab="${tab.key}"><span>${tabIcons[tab.key]}</span>${tab.label}</button>`).join('')}</div>
+    ${body}
   </div>`;
 }
