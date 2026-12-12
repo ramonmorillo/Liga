@@ -1,6 +1,6 @@
 import { shuffle } from '../core/rng.js';
 import { getTeamById } from '../core/state.js';
-import { buildSeasonCalendar, ensureTournamentCalendarEvents, repairInternationalCalendarState, updateRoundDatesFromCalendar } from './calendar.js';
+import { buildSeasonCalendar, ensureTournamentCalendarEvents, updateRoundDatesFromCalendar } from './calendar.js';
 import { bracketSize, cupTeams } from './rules.js';
 import { createTournamentTemplate, getTournament, setTournament, tournamentSpecs } from './tournamentSpecs.js';
 
@@ -173,7 +173,6 @@ export function rebuildSeasonCompetitionState(state, { forceCalendar = false } =
   const needsCalendar = forceCalendar || !Array.isArray(state.seasonCalendar) || !state.seasonCalendar.length || !state.seasonCalendar[0]?.type || state.calendarVersion !== 4;
   if (needsCalendar) buildSeasonCalendar(state);
   setupSeasonTournaments(state);
-  repairInternationalCalendarState(state);
   ensureTournamentInventory(state);
   dedupeAndFreezeInternationalPalmares(state);
 }

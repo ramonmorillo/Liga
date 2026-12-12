@@ -68,7 +68,6 @@ document.getElementById('import-file').addEventListener('change', async (event) 
     app.state = await importGame(file);
     app.setup = null;
     initializeSeasonStructures(app.state);
-    if (app.view === 'market') app.view = views.teams;
     toast('Partida importada correctamente');
     repaint();
   } catch (error) {

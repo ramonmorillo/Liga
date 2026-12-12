@@ -12,7 +12,7 @@ function ensureOffers(state) {
   if (!Array.isArray(state.transferOffers)) state.transferOffers = [];
 }
 
-export function yearsLeftOf(player, state) {
+function yearsLeftOf(player, state) {
   return Math.max(0, (player.contractEndYear || state.year) - state.year);
 }
 

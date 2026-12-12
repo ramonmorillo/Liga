@@ -1,3 +1,4 @@
+import { serializeState } from '../modules/core/save.js';
 // Utilidades compartidas por las pruebas. Todo corre en Node, sin navegador.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -34,7 +35,7 @@ export function playDays(state, days) {
 }
 
 export function stateHash(state) {
-  return createHash('sha256').update(JSON.stringify(state)).digest('hex').slice(0, 16);
+  return createHash('sha256').update(serializeState(state)).digest('hex').slice(0, 16);
 }
 
 export function champion(state, season) {

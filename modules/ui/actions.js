@@ -1,6 +1,6 @@
 import { allTeams, getTeamById } from '../core/state.js';
 import { dismissCoach, hireCoach } from '../engine/coaches.js';
-import { addInbox, markAllRead } from '../engine/inbox.js';
+import { addInbox, markAllRead, unreadCount } from '../engine/inbox.js';
 import { autoPickLineup, swapLineupPlayer } from '../engine/lineups.js';
 import { simulateMatchday } from '../engine/season.js';
 import { acceptSponsorOffer, rejectSponsorOffer } from '../engine/sponsorships.js';
@@ -12,8 +12,13 @@ import { confirmDialog, notify, toast } from './dialogs.js';
 import { bindLiveActions } from './liveActions.js';
 import { views } from './nav.js';
 
-function runSimulation(app, repaint) {
-  const output = simulateMatchday(app.state);
+/** Simula una fecha, o varias si `maxDates` > 1: se detiene al acabar la temporada o cuando llega un mensaje nuevo a la bandeja. */
+function runSimulation(app, repaint, maxDates = 1) {
+  const unreadBefore = unreadCount(app.state);
+  let output = simulateMatchday(app.state);
+  for (let played = 1; played < maxDates && !output.done && unreadCount(app.state) <= unreadBefore; played += 1) {
+    output = simulateMatchday(app.state);
+  }
   if (output.done) app.view = views.endSeason;
   else app.view = views.calendar;
   const text = output.summary ? `${output.message}. Partido destacado: ${output.summary.bigMatch}` : output.message;
@@ -33,6 +38,7 @@ export function bindViewActions({ app, root, repaint }) {
     repaint();
   }));
   root.querySelector('[data-action="simulate"]')?.addEventListener('click', () => runSimulation(app, repaint));
+  root.querySelector('[data-action="simulate-many"]')?.addEventListener('click', () => runSimulation(app, repaint, 5));
   root.querySelector('[data-action="mark-read"]')?.addEventListener('click', () => {
     markAllRead(app.state);
     repaint();
@@ -200,6 +206,13 @@ export function bindViewActions({ app, root, repaint }) {
         Number(button.dataset.amount),
       );
       notify(app, 'Mercado', result);
+      repaint();
+    });
+  });
+
+  root.querySelectorAll('[data-action="market-filter"]').forEach((select) => {
+    select.addEventListener('change', () => {
+      app.state.ui[select.dataset.key] = select.value;
       repaint();
     });
   });

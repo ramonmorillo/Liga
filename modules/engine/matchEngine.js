@@ -35,7 +35,7 @@ const attr = (p, key) => (p.attrs ? p.attrs[A[key]] : p.overall / 5);
 const mean = (list, fn) => (list.length ? list.reduce((acc, p) => acc + fn(p), 0) / list.length : REF * 0.7);
 
 /** Perfil de un once: medias de atributos (1–20) por función, ajustadas por la condición física. */
-export function buildProfile(players) {
+function buildProfile(players) {
   // Condición física, moral y forma modulan el rendimiento (equipos extranjeros simulados: valores planos).
   const cond = (p) => (0.8 + (0.2 * p.energy) / 100) * (0.97 + (0.03 * (p.morale ?? 75)) / 100) * (0.97 + (0.03 * (p.form ?? 75)) / 100);
   const at = (p, key) => attr(p, key) * cond(p);

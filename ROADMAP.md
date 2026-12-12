@@ -13,7 +13,7 @@ Rama de trabajo: `fm-evolution`. Léete primero `CLAUDE.md`.
 | 3 — Tácticas y motor de partido | ✅ (calibración provisional) |
 | 4 — Día a día | ✅ (ver limitaciones) |
 | 5 — Mercado | ✅ (ver limitaciones) |
-| 6 — Pulido | ⏳ |
+| 6 — Pulido | ✅ (ver pendiente) |
 
 ## 1. Fase 0 — qué se hizo, con qué evidencia
 
@@ -54,13 +54,10 @@ Interfaz (Chromium real): 11 pantallas, 2 temporadas completas con el botón, **
 - **L6** Las competiciones "europeas" y las ligas extranjeras son **inventadas** (`europe.js`, nombres como "Copa Estelar Dorada"). Siguen siendo válidas con la restricción 3.
 
 ### Deuda técnica
-- `render()` (`ui/render.js`) construye **las 13 pantallas** en cada repintado y solo muestra una [DATO]. Funciona (~ms), pero es trabajo inútil: pasar a funciones perezosas en la Fase 6 (o antes si molesta).
-- 13 llamadas a `alert()/confirm()` en `app.js` → sustituir por la bandeja de entrada (Fase 1).
-- `state.ui` y `state.selected*` mezclan estado de interfaz con la partida guardada.
-- Código de reparación de partidas antiguas que ya no tiene sentido (sin migraciones): `repairStuckSeasonTransition`, `repairInternationalCalendarState`, `repairCalendarEventIntegrity`, alias en `TOURNAMENT_ALIASES`. **[REC]** Quitarlo cuando haya pruebas de cierre de temporada con más casos (Fase 1B). No lo he tocado ahora para no cambiar comportamiento.
-- Exports sin uso externo: `validateLineup`, `getFreeCoaches`, `getMarketPlayers`, `transferPlayer`, `countNonEu`, `isNonEu`, `specificPositionNames`, `loadGame`, `chance`, `randFloat` (varios se usarán en fases siguientes).
-- `engine/transfers.js` tiene 404 líneas (en el límite). Dividir en la Fase 5.
+- Resuelta en la Fase 6: `render()` perezoso, estado de interfaz fuera del guardado, código de reparación de partidas antiguas, exports sin uso, `alert/confirm`, `transfers.js` largo.
+- Se conserva `repairStuckSeasonTransition` (`seasonClose.js`): no es de partidas antiguas, es el disparador del cierre cuando la fecha pasa del máximo.
 - Condición redundante en `cups.js` (`!round.twoLegged && (!round.twoLegged || …)`); sin efecto, limpiar cuando se toque.
+- `randFloat` (`core/rng.js`) no se usa fuera del módulo, pero forma parte de la API documentada del RNG.
 
 ## 3. Preguntas para el jugador (decisiones de diseño sin resolver — no las he inventado)
 
@@ -198,11 +195,29 @@ Interfaz (Chromium real): 11 pantallas, 2 temporadas completas con el botón, **
 6. El tamaño del guardado (2,92 M) está cerca del límite de 3 M: la Fase 6 debe compactar más (p. ej. historial de movimientos).
 7. En una prueba de 10 temporadas un club llegó a 0,16 M de presupuesto (sin llegar a negativo): la economía de la IA es ajustada.
 
-### Fase 6 — Pulido
-- [ ] Interfaz estilo FM: barra lateral, tablas ordenables, avance por días/semanas con botón "Continuar", uso en móvil (probar a 390 px de ancho), ayuda dentro del juego.
-- [ ] Rendimiento: pantallas con renderizado perezoso (ver deuda), separar estado de interfaz del guardado, valorar IndexedDB.
-- [ ] Limpieza: quitar reparaciones de estado antiguo y exports sin uso (ver deuda).
-- (Aceptación: `ui-smoke` en viewport móvil sin desbordes horizontales; tiempo de repintado medido y documentado; 10 temporadas guardables.)
+### Fase 6 — Pulido ✅
+**Hecho**
+- **Móvil (390 px):** 5 pantallas desbordaban en horizontal (anchura 749 px); corregido con CSS (`min-width: 0`, tarjetas con scroll, menú en una fila deslizable, botones de la barra lateral en 3 columnas). `tests/ui-smoke.cjs` ahora recorre todas las pantallas a 390 px y falla si alguna desborda.
+- **Mercado global** (nueva pantalla «Mercado»): todos los jugadores de otros clubes en su último año de contrato, con filtro por posición, orden, ofertar, pagar cláusula, pedir informe y tus ofertas abiertas (con la contraoferta para aceptar/retirar). Antes había que entrar club por club.
+- **«Continuar»** en el Dashboard: simula hasta 5 fechas y se detiene al acabar la temporada o cuando llega un mensaje nuevo a la bandeja (no pausa para jugar en directo: tus partidos se simulan).
+- **Ayuda dentro del juego:** sección «Cómo se juega».
+- **Renderizado perezoso:** `render()` solo construye la pantalla activa (antes las 16).
+- **Estado de interfaz fuera del guardado:** `ui`, `selectedTeamId`, `selectedMatchId` y `selectedCalendarWeek` (`UI_KEYS` en `core/state.js`) ya no se guardan ni se exportan; al cargar se reponen sus valores por defecto. No requiere cambiar `STATE_VERSION` (las partidas v17 cargan; esas claves se ignoran).
+- **Guardado más ligero:** al cerrar temporada se descartan las ofertas de traspaso ya resueltas, el historial de traspasos por temporada se limita a 250 y los eventos financieros a 300. 10 temporadas con 20+22 clubes: **2,92 M → 2,75 M** caracteres.
+- **Limpieza:** eliminados `repairInternationalCalendarState`, `repairCalendarEventIntegrity`, los alias de torneos antiguos, `getFreeCoaches`, `validateLineup`, `lineupStrength` y 7 `export` sin uso externo.
+
+**Evidencia [DATO]**
+- `npm test`: 83/83 (3 nuevas en `tests/phase6.test.js`: el estado de interfaz no se guarda y se repone; el mercado global y la ficha de rivales no muestran la valoración exacta ni los atributos).
+- `ui-smoke` 2 temporadas: 14 pantallas, 0 errores de consola, 0 desbordes a 390 px, «Continuar» sin errores.
+- Repintado medido en Chromium (clic de menú, incluye guardar en localStorage): **≈ 13 ms** por pantalla a 1200 px (antes ≈ 16 ms); el mayor coste es serializar la partida (≈ 1,2–2,7 M caracteres). Benchmark ≈ 133 ms/temporada.
+- Sin cambios de azar: el campeón de la semilla 42 sigue siendo «FC Verde».
+
+**Pendiente / decisiones [INCERTIDUMBRE]**
+1. **IndexedDB: no lo he hecho.** Con 2,75 M de 5,2 M de cuota tras 10 temporadas basta con localStorage, pero a 20+ temporadas el margen se agota (la prueba de 20 temporadas lo comprueba solo en el motor). Si el jugador quiere carreras largas, migrar a IndexedDB (cambiaría `storage.js` a asíncrono).
+2. Tablas no ordenables por columna (salvo el mercado) ni vista móvil de tabla compacta: en móvil las tablas anchas se desplazan en horizontal dentro de su tarjeta.
+3. La barra lateral sigue siendo una lista de botones (en móvil, una fila deslizable); no hay rediseño visual «estilo FM» más allá de lo existente.
+4. No he probado en un móvil real ni en Safari: solo Chromium con 390 px de ancho.
+5. Siguen sin respuesta las preguntas 3–10 de §3.
 
 ## 5. Registro de cambios del motor (para el golden y la calibración)
 | Fecha | Cambio | `GOLDEN_CHAMPION_S1` (semilla 42) |

@@ -18,7 +18,9 @@ body {
 .sidebar { background: rgba(10, 13, 22, 0.78); border-right: 1px solid var(--border); padding: 1rem; position: sticky; top: 0; height: 100vh; overflow: auto; }
 .nav { display: grid; gap: 0.4rem; }
 .sidebar-actions { display: grid; gap: 0.45rem; margin-top: 1rem; }
-.content { padding: 1rem 1.2rem 2rem; }
+.content { padding: 1rem 1.2rem 2rem; min-width: 0; }
+.grid > *, .card { min-width: 0; }
+.card { overflow-x: auto; }
 .topbar { display: flex; gap: 0.8rem; justify-content: flex-end; color: var(--muted); margin-bottom: 0.8rem; font-weight: 600; flex-wrap: wrap; }
 .card { background: linear-gradient(180deg, var(--panel), var(--panel-2)); border: 1px solid var(--border); border-radius: 12px; padding: 0.9rem; }
 .grid { display: grid; gap: 0.9rem; }
@@ -71,7 +73,19 @@ th { color: var(--muted); font-size: 0.85rem; text-align: left; }
 .kit { filter: drop-shadow(0 2px 2px rgba(0,0,0,0.35)); }
 @media (max-width: 960px) {
   .app-shell { grid-template-columns: 1fr; }
-  .sidebar { position: static; height: auto; }
+  .sidebar { position: static; height: auto; padding: 0.6rem; }
+  .sidebar h1 { font-size: 1.3rem; margin: 0 0 0.5rem; }
+  .nav { display: flex; overflow-x: auto; gap: 0.35rem; padding-bottom: 0.3rem; }
+  .nav .btn { white-space: nowrap; flex: 0 0 auto; }
+  .sidebar-actions { grid-template-columns: repeat(3, 1fr); margin-top: 0.4rem; }
+  .sidebar-actions .btn { font-size: 0.75rem; padding: 0.4rem 0.3rem; }
+}
+@media (max-width: 600px) {
+  .content { padding: 0.6rem; }
+  .topbar { justify-content: flex-start; font-size: 0.85rem; }
+  .hero-score { font-size: 2.2rem; }
+  table { min-width: 520px; }
+  .club-side { min-width: 100px; }
 }
 
 .tag { display:inline-block; background:#16405f; border:1px solid #2f6f96; border-radius:999px; padding:0.12rem 0.45rem; margin-right:0.25rem; font-size:0.75rem; }

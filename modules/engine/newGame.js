@@ -2,7 +2,7 @@ import { secondDivisionTeams } from '../../data/secondDivision.js';
 import { firstDivisionTeams } from '../../data/teams.js';
 import { competitions } from '../../data/trophies.js';
 import { bindRng, createRngState, freshSeed } from '../core/rng.js';
-import { CURRENT_STATE_VERSION, sortStandings, standingsFromTeams, START_YEAR } from '../core/state.js';
+import { CURRENT_STATE_VERSION, defaultUiState, sortStandings, standingsFromTeams, START_YEAR } from '../core/state.js';
 import { DEFAULT_RULES, roundsForTeams } from './rules.js';
 import { setSeasonObjective } from './board.js';
 import { setupTeam } from './clubs.js';
@@ -55,10 +55,6 @@ export function createNewGame(seed = freshSeed(), options = {}) {
     freeCoaches: Array.from({ length: Math.max(10, Math.round((firstDivision.length + secondDivision.length) * 0.4)) }, () => createFreeCoachProfile()),
     recentNews: [],
     matchdaySummaries: [],
-    selectedTeamId: userTeam.id,
-    selectedMatchId: null,
-    selectedCalendarWeek: 1,
-    ui: { teamDetailTab: 'squad', selectedPlayerId: null, historyDivision: 'd1', historySeason: null },
     matchArchive: {},
     seasonCalendar: [],
     history: {
@@ -92,5 +88,5 @@ export function createNewGame(seed = freshSeed(), options = {}) {
   sortStandings(state.firstStandings);
   sortStandings(state.secondStandings);
   setSeasonObjective(state);
-  return state;
+  return Object.assign(state, defaultUiState(state));
 }

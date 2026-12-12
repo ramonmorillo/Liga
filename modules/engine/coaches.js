@@ -183,11 +183,6 @@ export function dismissCoach(state, teamId) {
   };
 }
 
-export function getFreeCoaches(state) {
-  ensureFreeCoachPool(state, 8);
-  return state.freeCoaches;
-}
-
 export function hireCoach(state, teamId, coachId) {
   const team = getTeamById(state, teamId);
   if (!team) return { ok: false, message: 'Equipo no encontrado' };

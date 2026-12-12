@@ -64,6 +64,17 @@ const server = http.createServer((req, res) => {
     }
   }
   await visitAllViews();
+  // «Continuar»: varias fechas seguidas sin errores.
+  await page.click('#main-nav button:first-child');
+  if (await page.$('[data-action="simulate-many"]')) await page.click('[data-action="simulate-many"]');
+  // Móvil (390 px): ninguna pantalla debe desbordar horizontalmente.
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const label of await page.$$eval('#main-nav button', (b) => b.map((x) => x.textContent.trim()))) {
+    await page.click(`#main-nav button:has-text("${label}")`);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    if (wide) errors.push(`[desborda en móvil] ${label}`);
+  }
+  await page.setViewportSize({ width: 1200, height: 900 });
   await page.click('#main-nav button:first-child');
   if (SHOT) await page.screenshot({ path: SHOT });
   const endSeason = await page.textContent('#season-label');

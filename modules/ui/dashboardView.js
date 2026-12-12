@@ -14,6 +14,7 @@ export function dashboardView(state) {
       <p>Mercado: <strong>${isTransferWindowOpen(state) ? state.transferWindow : 'cerrado'}</strong></p>
       <p>Afición: <strong>${userTeam?.fanMood || 'expectante'}</strong> · Entrenador: <strong>${userTeam?.coach?.name || '—'}</strong> (${userTeam?.coach?.status || 'estable'})</p>
       <button class="btn primary" data-action="simulate">Simular fecha</button>
+      <button class="btn" data-action="simulate-many" title="Simula hasta 5 fechas; se detiene si llega un mensaje nuevo">Continuar (hasta 5 fechas o aviso)</button>
       ${findLiveFixture(state) ? '<button class="btn" data-action="live-start">Jugar mi partido en directo</button>' : ''}
       <button class="btn" data-action="auto-lineups">Restaurar alineaciones óptimas</button>
     </section>

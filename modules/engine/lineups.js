@@ -113,14 +113,6 @@ export function autoPickLineup(team, formation = team.tactics?.formation || '4-3
   return { formation: resolvedFormation, starters, bench, starterSlots };
 }
 
-export function validateLineup(team, lineup) {
-  if (!lineup?.starters?.length) return false;
-  if (lineup.starters.length !== 11) return false;
-  const unique = new Set(lineup.starters);
-  if (unique.size !== 11) return false;
-  return lineup.starters.every((id) => team.squad.some((player) => player.id === id));
-}
-
 export function ensureLineupSlots(team) {
   if (!team?.lineup) {
     team.lineup = autoPickLineup(team, team?.tactics?.formation);
@@ -162,12 +154,6 @@ export function swapLineupPlayer(team, slotId, incomingPlayerId) {
     outgoingPlayerId: outgoing?.id || null,
     incomingPlayerId: incoming.id,
   };
-}
-
-export function lineupStrength(team, lineup) {
-  const starters = lineup.starters.map((id) => team.squad.find((player) => player.id === id)).filter(Boolean);
-  if (!starters.length) return team.strength;
-  return starters.reduce((total, player) => total + playerScore(player), 0) / starters.length;
 }
 
 export function playerScore(player) {

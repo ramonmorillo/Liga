@@ -21,7 +21,7 @@ export function saveGame(state) {
   }
 }
 
-export function loadGame() {
+function loadGame() {
   const raw = localStorage.getItem(SAVE_KEY);
   return raw ? deserializeState(raw) : null;
 }

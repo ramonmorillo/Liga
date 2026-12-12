@@ -259,8 +259,10 @@ export function finalizeSeason(state) {
 
   const seasonKey = `S${state.season}`;
   const existingMoves = state.history.transfersBySeason[seasonKey] || [];
-  state.history.transfersBySeason[seasonKey] = [...state.transferHistory, ...existingMoves].slice(0, 500);
+  state.history.transfersBySeason[seasonKey] = [...state.transferHistory, ...existingMoves].slice(0, 250);
   state.transferHistory = [];
+  // Las ofertas ya resueltas de temporadas pasadas no hacen falta: solo se guardan las abiertas.
+  state.transferOffers = (state.transferOffers || []).filter((offer) => ['pending', 'counter'].includes(offer.status) && offer.season >= state.season);
 
   state.season += 1;
   state.year += 1;

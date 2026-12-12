@@ -1,5 +1,5 @@
 import { totalLeagueRounds } from './rules.js';
-import { continentalRoundFormat, euroRoundFormat, getRoundByEvent, getTournament, getTournamentSpec } from './tournamentSpecs.js';
+import { continentalRoundFormat, euroRoundFormat, getTournamentSpec } from './tournamentSpecs.js';
 
 export function mapCompetitionLabel(event) {
   if (event.competitionId === 'league') return 'Liga';
@@ -166,49 +166,8 @@ export function updateRoundDatesFromCalendar(state, tournament) {
   });
 }
 
-export function repairInternationalCalendarState(state) {
-  if (!Array.isArray(state.seasonCalendar)) return;
-  const aliases = new Set(['continental', 'european', 'europe']);
-  state.seasonCalendar.forEach((event) => {
-    if (aliases.has(event.type)) event.type = 'international';
-    if (event.type !== 'international') return;
-    if (event.status === 'played') event.status = 'completed';
-    if (!event.label) event.label = 'Internacional';
-  });
-
-  const hasCompositeDates = state.seasonCalendar.some((event, _, list) => list.filter((x) => x.dateIndex === event.dateIndex).length > 1);
-  if (hasCompositeDates) buildSeasonCalendar(state);
-
-  repairCalendarEventIntegrity(state);
-}
-
-function hydrateEventMatchesFromTournament(state, event) {
-  if (!event || event.type === 'league' || !event.competitionId) return;
-  const tournament = getTournament(state, event.competitionId);
-  const round = getRoundByEvent(tournament, event);
-  if (!round) return;
-  const legIndex = Math.max(1, round.dates.indexOf(event.dateIndex) + 1);
-  const legKey = round.twoLegged ? `leg${legIndex}` : 'leg1';
-  const recoveredIds = (round.matches || [])
-    .map((match) => match?.[legKey]?.matchId)
-    .filter((matchId) => Boolean(matchId && state.matchArchive?.[matchId]));
-  if (!recoveredIds.length) return;
-  event.matches = [...new Set([...(event.matches || []), ...recoveredIds])];
-}
-
 export function hasEventPlayableDetail(state, event) {
   if (!event) return false;
   const ids = Array.isArray(event.matches) ? event.matches : [];
   return ids.some((matchId) => Boolean(state.matchArchive?.[matchId]));
-}
-
-function repairCalendarEventIntegrity(state) {
-  if (!Array.isArray(state.seasonCalendar)) return;
-  state.seasonCalendar.forEach((event) => {
-    if (event.status !== 'completed') return;
-    if (!Array.isArray(event.matches)) event.matches = [];
-    hydrateEventMatchesFromTournament(state, event);
-    if (hasEventPlayableDetail(state, event)) return;
-    event.status = 'pending';
-  });
 }

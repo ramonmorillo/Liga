@@ -5,7 +5,7 @@
 // que ninguna pantalla consulta de temporadas pasadas. Los nombres se reconstruyen con los ids.
 
 /** Registro completo -> tupla [competición, jornada|ronda, división, local, visitante, golesL, golesV, penaltis|0]. */
-export function packMatch(record) {
+function packMatch(record) {
   return [
     record.competition,
     record.matchday ?? record.round ?? null,
@@ -19,7 +19,7 @@ export function packMatch(record) {
 }
 
 /** Tupla -> objeto legible. */
-export function unpackMatch(season, tuple) {
+function unpackMatch(season, tuple) {
   const [competition, where, division, homeTeamId, awayTeamId, homeGoals, awayGoals, penalties] = tuple;
   return {
     season,

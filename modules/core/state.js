@@ -36,6 +36,18 @@ export function contractSeasonsLeft(player, currentYear) {
   return Math.max(0, player.contractEndYear - currentYear);
 }
 
+/** Estado de interfaz (pestañas, selección): vive en la partida en memoria pero NO se guarda. */
+export const UI_KEYS = ['ui', 'selectedTeamId', 'selectedMatchId', 'selectedCalendarWeek'];
+
+export function defaultUiState(state) {
+  return {
+    selectedTeamId: state.userTeamId,
+    selectedMatchId: null,
+    selectedCalendarWeek: 1,
+    ui: { teamDetailTab: 'squad', selectedPlayerId: null, historyDivision: 'd1', historySeason: null, marketPosition: '', marketSort: 'value' },
+  };
+}
+
 export function validateState(raw) {
   if (!raw || typeof raw !== 'object') return null;
   if (raw.version !== CURRENT_STATE_VERSION) return null;

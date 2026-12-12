@@ -1,6 +1,6 @@
 import { bracketSize, cupTeams, totalLeagueRounds } from './rules.js';
 
-export const cupRoundFormat = [
+const cupRoundFormat = [
   { round: 'Octavos', slots: 1, twoLegged: false, anchors: [4] },
   { round: 'Cuartos', slots: 1, twoLegged: false, anchors: [9] },
   { round: 'Semifinal', slots: 2, twoLegged: true, anchors: [14, 15] },
@@ -28,16 +28,7 @@ const internationalSupercupRoundFormat = [
   { round: 'Final', slots: 1, twoLegged: false, anchors: [2] },
 ];
 
-const TOURNAMENT_ALIASES = {
-  cup: ['cup', 'domesticCup', 'nationalCup'],
-  champions: ['champions', 'championsCup', 'europeChampions'],
-  cupWinners: ['cupWinners', 'cup_winners', 'europeCupWinners'],
-  continental2: ['continental2', 'continental', 'europe'],
-  supercup: ['supercup', 'domesticSupercup'],
-  internationalSupercup: ['internationalSupercup', 'intSupercup'],
-};
-
-export const TOURNAMENT_SPECS = {
+const TOURNAMENT_SPECS = {
   supercup: { key: 'supercup', title: 'Supercopa Nacional', type: 'supercup', roundFormat: supercupRoundFormat, requiredFromSeason: 2, slots: 2 },
   internationalSupercup: { key: 'internationalSupercup', title: 'Supercopa Internacional', type: 'supercup', roundFormat: internationalSupercupRoundFormat, requiredFromSeason: 2, slots: 2 },
   cup: { key: 'cup', title: 'Copa Nacional', type: 'cup', roundFormat: cupRoundFormat, requiredFromSeason: 1, slots: 16 },
@@ -105,19 +96,11 @@ export function getTournamentSpec(key, state) {
 }
 
 export function getTournament(state, key) {
-  const aliases = TOURNAMENT_ALIASES[key] || [key];
-  for (const alias of aliases) {
-    if (state.tournaments?.[alias]) return state.tournaments[alias];
-  }
-  return null;
+  return state.tournaments?.[key] || null;
 }
 
 export function setTournament(state, key, tournament) {
   state.tournaments[key] = tournament;
-  const aliases = TOURNAMENT_ALIASES[key] || [];
-  aliases.forEach((alias) => {
-    if (alias !== key && state.tournaments?.[alias]) delete state.tournaments[alias];
-  });
 }
 
 export function getRoundByEvent(tournament, dateEvent) {

@@ -7,7 +7,7 @@ Juego de gestión de fútbol en el navegador: JavaScript puro con módulos ES, s
 Se publica como carpeta estática (GitHub Pages). Usuario final: un chico de 15 años que juega a Football Manager.
 Quien encarga el trabajo **no es programador**: explica las decisiones en lenguaje claro y no des nada por terminado sin haberlo comprobado.
 
-Estado actual: **Fases 0, 1, 2, 3, 4 y 5 terminadas**. Hoja de ruta y tareas pendientes en `ROADMAP.md`. Rama de trabajo: `fm-evolution`.
+Estado actual: **Fases 0 a 6 terminadas**. Hoja de ruta y tareas pendientes en `ROADMAP.md`. Rama de trabajo: `fm-evolution`.
 
 ## Cómo ejecutar
 ```bash
@@ -82,11 +82,11 @@ Las partidas de otra versión **se ignoran** (no hay migraciones). Clave de loca
 - Idioma: interfaz, mensajes, commits y documentación en español. Identificadores de código en inglés/camelCase como ya está (`simulateMatchday`, `firstDivision`…); términos del dominio español donde ya existen (`Primera`, `Segunda`).
 - Las acciones del motor que el usuario dispara devuelven `{ ok, message, ... }`; la interfaz decide cómo mostrarlo (la interfaz las muestra con `notify` (aviso + bandeja de entrada, `ui/dialogs.js`)).
 - Importes en `modules/`: rutas relativas con extensión `.js`. Un export solo si otro archivo lo usa.
-- Las vistas devuelven strings HTML a partir de `state`; no guardan nada en el DOM. Estado de interfaz (pestañas, selección) en `state.ui`/`state.selected*` (deuda: separarlo en la Fase 6).
+- Las vistas devuelven strings HTML a partir de `state`; no guardan nada en el DOM. Estado de interfaz (pestañas, selección) en `state.ui`/`state.selected*`: vive en memoria pero **no se guarda** (`UI_KEYS` en `core/state.js`; `defaultUiState` lo repone al crear/cargar). `ui/render.js` solo construye la pantalla activa.
 - Nada de números fijos de liga (16 equipos, 2 ascensos…): usa `state.rules` y `rules.js`. Para probar con otros tamaños: `createNewGame(seed, { firstDivisionTeams, secondDivisionTeams, rules, userTeamId, managerName, clubsReviewed })` y `tests/helpers.js` (`fillerClubs`).
 - Jugador: `attrs` (lista de 24 enteros, orden de `ATTRIBUTES`), `overall` = DERIVADO (usa `refreshOverall(player)` si tocas `attrs`), `potential` = OCULTO (en la interfaz solo como estrellas con error vía ojeador), `personality`.
 - Datos de clubes: `{ name, style, profile, prestige, budget, strength, colors:[c1,c2] }`. Prestigio/presupuesto/fuerza reales son **estimaciones ajustables**, no datos oficiales.
 
 ## Antes de dar algo por terminado
 1. `npm test` en verde. 2. Si tocaste el motor de partido o el RNG: `npm run benchmark` y compara el tiempo. 3. `node tests/ui-smoke.cjs 1` (0 errores de consola, 1 temporada completa). 4. `git status` limpio y commit en español.
-Dónde buscar cosas: formato de competiciones → `tournamentSpecs.js`; ascensos/descensos y fin de temporada → `seasonClose.js`; fórmula del partido → `matchEngine.js` (constantes `K`); alineaciones → `lineups.js`; textos de pantallas → `ui/dashboardView.js`, `matchViews.js`, `teamViews.js`, `competitionViews.js`, `seasonViews.js`.
+Dónde buscar cosas: formato de competiciones → `tournamentSpecs.js`; ascensos/descensos y fin de temporada → `seasonClose.js`; fórmula del partido → `matchEngine.js` (constantes `K`); alineaciones → `lineups.js`; mercado global → `ui/marketView.js`; textos de pantallas → `ui/dashboardView.js`, `matchViews.js`, `teamViews.js`, `competitionViews.js`, `seasonViews.js`.
