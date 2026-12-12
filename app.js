@@ -21,6 +21,7 @@ const nav = document.getElementById('main-nav');
 const seasonLabel = document.getElementById('season-label');
 const matchdayLabel = document.getElementById('matchday-label');
 const statusLabel = document.getElementById('status-label');
+const saveWarning = document.getElementById('save-warning');
 
 function repaint() {
   seasonLabel.textContent = `Temporada ${app.state.season} · Año ${app.state.year}`;
@@ -34,7 +35,8 @@ function repaint() {
 
   render(root, app);
   bindViewActions();
-  saveGame(app.state);
+  const saved = saveGame(app.state);
+  saveWarning.hidden = saved.ok;
 }
 
 function runSimulation() {

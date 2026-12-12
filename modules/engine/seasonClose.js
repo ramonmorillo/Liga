@@ -1,3 +1,4 @@
+import { compactOldMatches } from './archive.js';
 import { allTeams, getTeamById, sortStandings } from '../core/state.js';
 import { getSeasonAwards } from './awards.js';
 import { priorityByType } from './calendar.js';
@@ -259,6 +260,7 @@ export function finalizeSeason(state) {
 
   state.season += 1;
   state.year += 1;
+  compactOldMatches(state);
   state.currentMatchday = 1;
   state.maxMatchday = (state.firstDivision.length - 1) * 2;
   state.transferWindow = 'summer';

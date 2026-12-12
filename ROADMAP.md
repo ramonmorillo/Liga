@@ -8,7 +8,7 @@ Rama de trabajo: `fm-evolution`. Léete primero `CLAUDE.md`.
 | Fase | Estado |
 |---|---|
 | 0 — Base técnica | ✅ Hecha (esta sesión) |
-| 1 — Identidad y carrera | ⏳ Pendiente (ver bloques 1A–1D) |
+| 1 — Identidad y carrera | 🔄 En curso: 1A ✅ · 1B, 1C, 1D pendientes |
 | 2 — Jugadores al estilo FM | ⏳ |
 | 3 — Tácticas y motor de partido | ⏳ |
 | 4 — Día a día | ⏳ |
@@ -42,7 +42,7 @@ Interfaz (Chromium real): 11 pantallas, 2 temporadas completas con el botón, **
 ### Bugs
 | # | Hallazgo | Evidencia | Prioridad |
 |---|---|---|---|
-| B1 | **El guardado revienta en la temporada 3.** `localStorage.setItem` supera la cuota (~5 MB) y lanza excepción; la partida deja de guardarse. **Ya ocurría en `main`** (no lo introdujo la Fase 0). | [DATO] Reproducido en Chromium en ambas ramas: error en el clic ~130 (temporada 3), clave de ~5,2 M caracteres. Tras 5 temporadas el estado pesa 7,6 MB. | **Crítica** (bloquea una carrera de varias temporadas) |
+| B1 | ✅ *Resuelto en 1A.* **El guardado reventaba en la temporada 3.** `localStorage.setItem` supera la cuota (~5 MB) y lanza excepción; la partida deja de guardarse. **Ya ocurría en `main`** (no lo introdujo la Fase 0). | [DATO] Reproducido en Chromium en ambas ramas: error en el clic ~130 (temporada 3), clave de ~5,2 M caracteres. Tras 5 temporadas el estado pesa 7,6 MB. | **Crítica** (bloquea una carrera de varias temporadas) |
 | B2 | Causa de B1 | [DATO] Tras 2 temporadas (3,5 MB): `matchArchive` 47 %; `matchdaySummaries` 16 % **y** `history.matchdays` 16 % (mismo contenido duplicado); `_externalTournamentTeams` (caché) 2 %. `matchArchive` guarda eventos, goles y estadísticas de cada partido para siempre. | — |
 
 ### Límites del diseño que condicionan la Fase 1 (todos verificados en el código)
@@ -82,11 +82,12 @@ Interfaz (Chromium real): 11 pantallas, 2 temporadas completas con el botón, **
 ### Fase 1 — Identidad y carrera
 *Cambio respecto a la propuesta inicial [REC]: se divide en cuatro bloques ordenados por dependencia, porque la auditoría muestra que los clubes reales (20 y 22) **rompen** hoy el calendario (L2–L5) y que sin arreglar B1 no se puede jugar más de 2 temporadas.*
 
-**1A — Guardado estable (prerrequisito, B1/B2)**
-- [ ] `saveGame` con `try/catch` y aviso visible si falla (no excepción muda).
-- [ ] Reducir el tamaño: archivar solo las últimas 2 temporadas con detalle completo (goles/eventos/stats) y guardar de las anteriores un registro compacto (marcador, equipos); quitar la duplicación `history.matchdays`/`matchdaySummaries`; no guardar `_externalTournamentTeams`. (Prueba: tras **10 temporadas** el JSON pesa < 3 MB [umbral a validar con medidas, no inventado: cuota típica ~5 MB]).
-- [ ] Prueba que guarda/carga una partida de 10 temporadas y el hash coincide; `ui-smoke` simula 4 temporadas sin error de cuota.
-- [ ] Decisión técnica a documentar: si 3 MB no basta tras el resto de fases, pasar a IndexedDB (sigue siendo coste cero y sin dependencias; es asíncrono, cambio mayor → Fase 6).
+**1A — Guardado estable (prerrequisito, B1/B2) ✅ HECHO**
+- [x] `saveGame` no lanza excepción: devuelve `{ok, emergency}`; si no cabe, compacta todos los partidos y reintenta una vez; si aun así falla, muestra el aviso rojo `#save-warning` (usa «Exportar partida JSON»).
+- [x] Reducción de tamaño: `engine/archive.js` compacta los partidos de temporadas ya cerradas (solo quedan temporada, jornada, competición, ids de equipo, marcador y penaltis; el nombre se reconstruye con el id). Solo la temporada en curso conserva goles/eventos/estadísticas. Eliminado `history.matchdays` (duplicado que nadie leía). `matchdaySummaries` acotado a 60 (solo se lee el último).
+- [x] Resultado medido [DATO]: 10 temporadas = **2,57 M caracteres** (antes 14,0); crecimiento ≈ 0,2 M/temporada en régimen. Pruebas en `tests/savesize.test.js` (< 3 M tras 10 temporadas, recarga con hash idéntico, crecimiento por temporada < 0,2 M, partidos antiguos compactos). Humo de interfaz de 4 temporadas (197 fechas) sin errores ni aviso; aviso verificado con cuota llena simulada.
+- **Decisiones:** (a) `_externalTournamentTeams` **se sigue guardando** (0,16 M): regenerarlo al cargar consumiría azar en otro momento y rompería la reproducibilidad. (b) El detalle de partidos de temporadas pasadas se pierde a propósito: ninguna pantalla lo consulta [DATO: grep de `matchArchive`]. Si una fase futura quiere "historial de enfrentamientos", basta el registro compacto. (c) Umbral 3 M elegido con margen sobre los ~5,2 M de cuota medidos, porque la Fase 2 añadirá atributos por jugador (+tamaño). Si se queda corto: IndexedDB (Fase 6).
+- **Pendiente [INTERP]:** el crecimiento residual viene de `firstDivision`/`secondDivision` (historiales por club), `europeExternal.history` e `history.*`. Vigilar con `savesize.test.js` al añadir datos por jugador en la Fase 2.
 
 **1B — Divisiones y calendario configurables (prerrequisito de 1C; L2–L5)**
 - [ ] Parámetros de liga en datos/estado: nº de equipos por división, ascensos, descensos (según respuesta a Pregunta 1).

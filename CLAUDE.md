@@ -7,7 +7,7 @@ Juego de gestión de fútbol en el navegador: JavaScript puro con módulos ES, s
 Se publica como carpeta estática (GitHub Pages). Usuario final: un chico de 15 años que juega a Football Manager.
 Quien encarga el trabajo **no es programador**: explica las decisiones en lenguaje claro y no des nada por terminado sin haberlo comprobado.
 
-Estado actual: **Fase 0 terminada** (base técnica). Hoja de ruta y tareas pendientes en `ROADMAP.md`. Rama de trabajo: `fm-evolution`.
+Estado actual: **Fase 0 terminada**; Fase 1 en curso (bloque 1A hecho). Hoja de ruta y tareas pendientes en `ROADMAP.md`. Rama de trabajo: `fm-evolution`.
 
 ## Cómo ejecutar
 ```bash
@@ -38,7 +38,7 @@ No hay ciclos de importación (comprobado al cerrar la Fase 0).
 | Orquestación de temporada | `season.js` (simulateMatchday, initializeSeasonStructures), `dateRunner.js` (qué se juega en cada fecha), `seasonClose.js` (cierre: ascensos/descensos, premios, palmarés, nueva temporada) |
 | Calendario y competiciones | `calendar.js`, `scheduler.js` (liga ida/vuelta), `league.js` (jugar fecha de liga, clasificación), `cups.js` (eliminatorias), `tournaments.js` (alta/inventario de torneos), `tournamentSpecs.js` (formatos y alias), `europe.js` (ligas extranjeras simuladas), `europeSlots.js`, `externalTeams.js` |
 | Partido | `match.js` (simulateMatch: cálculo estadístico, sin eventos aún), `matchRecord.js` (archivo de partidos), `lineups.js`, `positions.js`, `playerStatus.js` (lesiones, tendencia) |
-| Club | `coaches.js`, `sponsorships.js`, `finance.js` (premios, libro de movimientos), `transfers.js` (mercado), `news.js`, `history.js`, `awards.js` |
+| Club | `archive.js` (compacta partidos antiguos para acotar el tamaño del guardado), `coaches.js`, `sponsorships.js`, `finance.js` (premios, libro de movimientos), `transfers.js` (mercado), `news.js`, `history.js`, `awards.js` |
 
 ### Flujo de una fecha
 `app.js` → `simulateMatchday(state)` (`season.js`) → `simulateDateByEvent` (`dateRunner.js`) → `playLeagueDate` (`league.js`) o `playTournamentEvent` (`cups.js`) → `simulateMatch` (`match.js`).
@@ -47,6 +47,7 @@ Cuando se acaba el calendario: `ensureCompetitionsResolvedBeforeClosure` → `fi
 ### Estado de la partida
 Un único objeto JSON plano (`state`): sin funciones, sin `Map`/`Set`, sin referencias circulares. `state.version` = `CURRENT_STATE_VERSION` (core/state.js).
 Contiene `state.rng` (semilla y posición del generador) para que guardar/cargar no cambie el futuro.
+**Presupuesto de tamaño:** localStorage admite ~5,2 M caracteres; `tests/savesize.test.js` exige < 3 M tras 10 temporadas. Todo dato nuevo que crezca con las temporadas debe tener tope o compactarse.
 Las partidas de otra versión **se ignoran** (no hay migraciones). Clave de localStorage: `SAVE_KEY` en `core/save.js`.
 **Al cambiar la forma del estado de forma incompatible:** sube `CURRENT_STATE_VERSION` y `SAVE_KEY` juntos.
 

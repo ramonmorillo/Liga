@@ -114,3 +114,6 @@ th { color: var(--muted); font-size: 0.85rem; text-align: left; }
 .event-icon.penalty, .event-icon.goal, .event-icon.own-goal { background: #0f172a; color: #bfdbfe; border: 1px solid #334155; }
 .swap-compare { margin-top: 0.35rem; border: 1px solid #3b6f88; border-radius: 8px; padding: 0.28rem 0.4rem; background: rgba(13, 25, 37, 0.78); font-size: 0.75rem; display: grid; gap: 0.12rem; }
 .swap-compare span { color: #8bd8ff; margin-right: 0.25rem; }
+
+.save-warning { margin: 0 0 12px; padding: 10px 14px; border-radius: 8px; background: #7c2d12; color: #fff7ed; border: 1px solid #fb923c; }
+.save-warning[hidden] { display: none; }

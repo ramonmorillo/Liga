@@ -1,3 +1,4 @@
+import { getTeamById } from '../core/state.js';
 import { summaryCard } from './dashboardView.js';
 import { matchCard, matchEventIcon } from './renderers.js';
 import { tag } from './viewHelpers.js';
@@ -28,6 +29,10 @@ export function matchdayView(state) {
 export function matchDetailView(state) {
   const match = state.matchArchive?.[state.selectedMatchId];
   if (!match) return '<section class="card"><p>Selecciona un partido desde la jornada o calendario.</p></section>';
+  if (match.compact) {
+    const name = (id) => getTeamById(state, id)?.name || id;
+    return `<section class="card match-detail"><h2>${name(match.homeTeamId)} <span class="vs">vs</span> ${name(match.awayTeamId)}</h2><div class="hero-score">${match.homeGoals} - ${match.awayGoals}</div><p class="small">Temporada ${match.season}${match.round ? ` · ${match.round}` : ''}. El detalle de partidos antiguos no se conserva.</p></section>`;
+  }
 
   const eventLabel = (event) => {
     const kind = event.type === 'penalty' ? 'Penalti'

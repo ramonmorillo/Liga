@@ -51,7 +51,6 @@ export function createNewGame(seed = freshSeed()) {
       topScorers: [],
       trophies: competitions,
       europe: [],
-      matchdays: [],
       transfersBySeason: {},
       coachChanges: [],
       globalBySeason: [],
