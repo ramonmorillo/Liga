@@ -1,3 +1,5 @@
+import { random } from '../core/rng.js';
+
 const severityMap = {
   leve: { key: 'injured', label: 'Lesión temporal', icon: '🩹', weeks: [1, 2] },
   moderada: { key: 'injured', label: 'Lesión temporal', icon: '🩹', weeks: [2, 4] },
@@ -14,7 +16,7 @@ const statusMeta = {
   stable: { icon: '⏺️', label: 'Estable' },
 };
 
-const ri = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+const ri = (min, max) => Math.floor(random() * (max - min + 1)) + min;
 
 function trendFromPlayer(player) {
   const current = player.overall + player.form * 0.14 + player.morale * 0.1;

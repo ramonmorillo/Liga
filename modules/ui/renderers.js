@@ -1,3 +1,4 @@
+
 export const positionNames = {
   POR: 'Portero',
   DEF: 'Defensa',

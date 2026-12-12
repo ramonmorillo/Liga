@@ -1,4 +1,4 @@
-import { allTeams } from './state.js';
+import { allTeams } from '../core/state.js';
 
 export function getSeasonAwards(state) {
   const players = allTeams(state).flatMap((team) => team.squad.map((player) => ({ player, team })));

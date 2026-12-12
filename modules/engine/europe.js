@@ -1,3 +1,5 @@
+import { randInt, shuffle } from '../core/rng.js';
+
 const LEAGUES = [
   { key: 'iberia', country: 'España', language: 'es', familyName: 'Liga Corona Íbera', tierName: 'División', cupName: 'Copa Corona Íbera' },
   { key: 'albion', country: 'Inglaterra', language: 'en', familyName: 'Albion Crown League', tierName: 'Division', cupName: 'Albion Crown Cup' },
@@ -16,50 +18,6 @@ const TOKENS = {
   lusitania: ['Sporting Atlântico', 'União Ribeira', 'Clube da Serra', 'FC Douramar', 'SC Vanguarda', 'Atlético Minho', 'Bairro Azulense', 'Estrela Verdejo'],
 };
 
-const LEGACY_TEAM_FIXES = {
-  KingsbridgeFC: 'Kingsbridge Rovers',
-  NorthportUnited: 'Northport Athletic',
-  WessexTown: 'Wessex Albion',
-  Redshire: 'Redminster',
-  BristolCrown: 'Bristol Harbours',
-  CountyRangers: 'County Forge',
-  Eastford: 'Eastford Vale',
-  Ironbridge: 'Ironbridge Town',
-  AthletiqueOuest: 'Olympique Cendré',
-  USMaritime: 'Union Maritime',
-  StadeTricolore: 'Stade Ventoux',
-  ACMont: 'AC Azur',
-  OlympiqueCiel: 'AS Verdier',
-  ASVendée: 'Athlétique Dorée',
-  ACVolta: 'Atletica Tirrena',
-  UnioneTirreno: 'Unione Dorica',
-  SportivaDorica: 'SC Riviera',
-  BluTorino: 'AC Azzurra',
-  VerdeParma: 'Calcio Verde',
-  RossaNapoli: 'Virtus Vermiglia',
-  AtleticoSiena: 'US Alba',
-  FCRavenna: 'FC Dorata',
-  DynamoMitte: 'Dynamo Nordlicht',
-  UnionEisen: 'Union Eisenwald',
-  Blauwerk: 'SV Blauhafen',
-  SpVgKron: 'TSV Grünstadt',
-  TSVAdler: 'Adlerkreis',
-  LokMeridian: 'Lok Silbertal',
-  SCWald: 'SC Goldufer',
-  RoterStern: 'Roter Sternwerk',
-  FCRibeira: 'União Ribeira',
-  BeiraMarítima: 'Clube da Serra',
-  ClubeDouro: 'FC Douramar',
-  UniãoMinho: 'Atlético Minho',
-  SCAlvor: 'SC Vanguarda',
-  LisSol: 'Bairro Azulense',
-  PortoNorte: 'Estrela Verdejo',
-};
-
-function rand(min, max) {
-  return Math.floor(Math.random() * (max - min + 1)) + min;
-}
-
 function makeTeamId(leagueKey, idx) {
   return `${leagueKey}-t${idx + 1}`;
 }
@@ -73,19 +31,13 @@ function leagueCupName(leagueMeta) {
   return leagueMeta.cupName;
 }
 
-function normalizeTeamName(name) {
-  if (!name) return name;
-  const compact = String(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '');
-  return LEGACY_TEAM_FIXES[compact] || name;
-}
-
 function buildLeagueTeams(leagueMeta) {
   const names = TOKENS[leagueMeta.key] || TOKENS.iberia;
   return names.slice(0, 8).map((name, idx) => ({
     id: makeTeamId(leagueMeta.key, idx),
     name,
-    strength: rand(60, 83),
-    prestige: rand(48, 82),
+    strength: randInt(60, 83),
+    prestige: randInt(48, 82),
   }));
 }
 
@@ -94,8 +46,8 @@ function compareRows(a, b) {
 }
 
 function playMatch(home, away) {
-  const homeGoals = Math.max(0, rand(0, 3) + Math.round((home.strength - away.strength) / 20));
-  const awayGoals = Math.max(0, rand(0, 3) + Math.round((away.strength - home.strength) / 24));
+  const homeGoals = Math.max(0, randInt(0, 3) + Math.round((home.strength - away.strength) / 20));
+  const awayGoals = Math.max(0, randInt(0, 3) + Math.round((away.strength - home.strength) / 24));
   return { homeGoals, awayGoals };
 }
 
@@ -142,8 +94,8 @@ function simulateLeague(leagueMeta) {
     row.position = idx + 1;
   });
 
-  const cupTeams = [...teams].sort(() => Math.random() - 0.5).slice(0, 8);
-  const cupChampion = cupTeams.sort((a, b) => b.strength - a.strength + rand(-4, 4))[0];
+  const cupTeams = shuffle(teams).slice(0, 8);
+  const cupChampion = cupTeams.sort((a, b) => b.strength - a.strength + randInt(-4, 4))[0];
 
   return {
     key: leagueMeta.key,
@@ -181,37 +133,4 @@ export function simulateExternalEuropeSeason(season) {
   };
 
   return { season, leagues, qualifiers, competitions };
-}
-
-export function normalizeExternalLeagueData(europeExternal) {
-  if (!europeExternal || typeof europeExternal !== 'object') return europeExternal;
-  const applyNormalization = (leagues) => {
-    if (!Array.isArray(leagues)) return;
-    const byKey = Object.fromEntries(LEAGUES.map((meta) => [meta.key, meta]));
-    leagues.forEach((league, index) => {
-      const meta = byKey[league.key] || LEAGUES[index];
-      if (!meta) return;
-      league.country = meta.country;
-      league.language = meta.language;
-      league.name = leagueTierName(meta, 1);
-      league.divisions = [1, 2, 3, 4].map((tier) => leagueTierName(meta, tier));
-      league.cupName = leagueCupName(meta);
-
-      (league.teams || []).forEach((team) => {
-        team.name = normalizeTeamName(team.name);
-      });
-      (league.table || []).forEach((row) => {
-        row.teamName = normalizeTeamName(row.teamName);
-      });
-      league.champion = normalizeTeamName(league.champion);
-      league.cupChampion = normalizeTeamName(league.cupChampion);
-    });
-  };
-
-  applyNormalization(europeExternal.leagues);
-  (europeExternal.history || []).forEach((entry) => {
-    applyNormalization(entry.leagues);
-  });
-
-  return europeExternal;
 }

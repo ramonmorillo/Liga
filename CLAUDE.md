@@ -1,0 +1,87 @@
+# CLAUDE.md — Liga Manager (evolución a juego de gestión tipo Football Manager)
+
+Léete **solo este archivo y `ROADMAP.md`** para empezar una sesión. No abras más código del que necesite la tarea.
+
+## Qué es
+Juego de gestión de fútbol en el navegador: JavaScript puro con módulos ES, sin compilación, sin dependencias, sin backend.
+Se publica como carpeta estática (GitHub Pages). Usuario final: un chico de 15 años que juega a Football Manager.
+Quien encarga el trabajo **no es programador**: explica las decisiones en lenguaje claro y no des nada por terminado sin haberlo comprobado.
+
+Estado actual: **Fase 0 terminada**; Fase 1 en curso (bloque 1A hecho). Hoja de ruta y tareas pendientes en `ROADMAP.md`. Rama de trabajo: `fm-evolution`.
+
+## Cómo ejecutar
+```bash
+npm start              # servidor estático en http://localhost:8000 (equivale a: python3 -m http.server 8000)
+npm test               # pruebas del motor (node --test, sin dependencias; ~1 s)
+npm run benchmark      # tiempo de simular temporadas completas (node tests/benchmark.js [temporadas] [semilla])
+node tests/ui-smoke.cjs 1   # OPCIONAL: abre el juego en Chromium, simula 1 temporada con el botón y falla si hay errores de consola
+                            # (necesita Playwright instalado; es solo herramienta de desarrollo)
+```
+`package.json` solo declara `"type": "module"` y los scripts de arriba. No hay `dependencies`.
+
+## Arquitectura
+```
+index.html, styles.css, app.js     Entrada del navegador. app.js = estado de la app + enlace de botones (aún usa alert/confirm).
+data/                              Datos estáticos: teams.js (Primera), secondDivision.js, names.js (nombres generados), trophies.js
+modules/core/                      Base sin dependencias del motor: rng.js, state.js (utilidades de estado/versión), save.js (guardado puro)
+modules/engine/                    Motor del juego. JS PURO, sin DOM, ejecutable en Node.
+modules/ui/                        Todo lo que toca el navegador: vistas (HTML en strings), renderers, storage.js (localStorage, descargas)
+tests/                             node --test (*.test.js), benchmark.js, ui-smoke.cjs, helpers.js
+```
+**Regla de dependencias:** `core` no importa de `engine` ni `ui`; `engine` no importa de `ui`; `ui` puede importar de ambos. Una prueba lo vigila.
+No hay ciclos de importación (comprobado al cerrar la Fase 0).
+
+### Módulos del motor (`modules/engine/`)
+| Responsabilidad | Archivos |
+|---|---|
+| Crear partida y clubes | `newGame.js` (createNewGame), `clubs.js` (setupTeam, identidad, estadio, ánimo de afición), `players.js` (crear jugador/canterano, envejecer plantillas, reset de temporada) |
+| Orquestación de temporada | `season.js` (simulateMatchday, initializeSeasonStructures), `dateRunner.js` (qué se juega en cada fecha), `seasonClose.js` (cierre: ascensos/descensos, premios, palmarés, nueva temporada) |
+| Calendario y competiciones | `calendar.js`, `scheduler.js` (liga ida/vuelta), `league.js` (jugar fecha de liga, clasificación), `cups.js` (eliminatorias), `tournaments.js` (alta/inventario de torneos), `tournamentSpecs.js` (formatos y alias), `europe.js` (ligas extranjeras simuladas), `europeSlots.js`, `externalTeams.js` |
+| Partido | `match.js` (simulateMatch: cálculo estadístico, sin eventos aún), `matchRecord.js` (archivo de partidos), `lineups.js`, `positions.js`, `playerStatus.js` (lesiones, tendencia) |
+| Club | `archive.js` (compacta partidos antiguos para acotar el tamaño del guardado), `coaches.js`, `sponsorships.js`, `finance.js` (premios, libro de movimientos), `transfers.js` (mercado), `news.js`, `history.js`, `awards.js` |
+
+### Flujo de una fecha
+`app.js` → `simulateMatchday(state)` (`season.js`) → `simulateDateByEvent` (`dateRunner.js`) → `playLeagueDate` (`league.js`) o `playTournamentEvent` (`cups.js`) → `simulateMatch` (`match.js`).
+Cuando se acaba el calendario: `ensureCompetitionsResolvedBeforeClosure` → `finalizeSeason` (`seasonClose.js`).
+
+### Estado de la partida
+Un único objeto JSON plano (`state`): sin funciones, sin `Map`/`Set`, sin referencias circulares. `state.version` = `CURRENT_STATE_VERSION` (core/state.js).
+Contiene `state.rng` (semilla y posición del generador) para que guardar/cargar no cambie el futuro.
+**Presupuesto de tamaño:** localStorage admite ~5,2 M caracteres; `tests/savesize.test.js` exige < 3 M tras 10 temporadas. Todo dato nuevo que crezca con las temporadas debe tener tope o compactarse.
+Las partidas de otra versión **se ignoran** (no hay migraciones). Clave de localStorage: `SAVE_KEY` en `core/save.js`.
+**Al cambiar la forma del estado de forma incompatible:** sube `CURRENT_STATE_VERSION` y `SAVE_KEY` juntos.
+
+## Restricciones NO negociables
+1. Sin compilación, frameworks ni dependencias de ejecución. Vanilla JS con módulos ES; debe funcionar abriendo la carpeta en un servidor estático.
+2. Coste cero: sin backend, sin APIs de pago, sin servicios externos.
+3. Clubes reales **solo con nombre, nombre corto y dos colores**; nada de escudos, logos ni imágenes de marca. Jugadores, entrenadores y directivos **siempre inventados** (generados con `data/names.js`).
+4. El motor (`core/` + `engine/`) es JS puro, sin DOM ni `window`/`localStorage`/`alert`. Ejecutable en Node. Una prueba lo vigila.
+5. **Todo el azar pasa por `core/rng.js`** (mulberry32, estado en `state.rng`). Prohibido `Math.random`, `Date.now`, `new Date()`, `performance.now` fuera de `rng.js`. Una prueba lo vigila. La misma semilla debe dar la misma temporada.
+6. Ningún archivo de más de ~400 líneas (la prueba tolera 410). Si crece, se divide. Hoy el más grande es `engine/transfers.js` (404): dividirlo en la Fase 5.
+7. Partida guardada con clave y versión propias; no escribir migraciones.
+
+## Reglas del RNG (importante, es fácil romperlas)
+- API: `random()`, `randInt(min,max)` (ambos inclusivos), `randFloat`, `chance(p)`, `pick(lista)`, `shuffle(lista)` (copia, Fisher-Yates), `uid(prefijo)` (ids únicos y reproducibles).
+- Nunca barajes con `.sort(() => random() - 0.5)`: usa `shuffle`. Nunca generes ids con reloj o azar crudo: usa `uid`.
+- El generador activo es **global al módulo** y se enlaza con `bindRng(state)`. Ya se enlaza solo en `createNewGame`, `deserializeState` (cargar/importar), `simulateMatchday` e `initializeSeasonStructures`.
+  Si escribes un punto de entrada nuevo del motor que use azar y pueda llamarse con **varias partidas vivas** (pruebas, calibración), llama a `bindRng(state)` al principio.
+- Cambiar **cuánto azar consume** el motor cambia todas las temporadas con semilla. Es normal al tocar el motor de partido a propósito:
+  actualiza `GOLDEN_CHAMPION_S1` en `tests/season.test.js`, y anótalo en `ROADMAP.md`. Si cambia sin querer, hay un bug.
+
+## Reglas para ahorrar tokens
+- Lee solo los archivos que necesita la tarea. Usa `grep`/búsquedas antes de abrir archivos enteros. No releas lo que acabas de editar.
+- Cambios pequeños y frecuentes; un commit por cambio, en la rama `fm-evolution`, mensaje en **español**.
+- No reescribas un módulo que funciona si basta con adaptarlo.
+- Al cerrar cada fase, deja `ROADMAP.md` al día (qué se hizo, qué queda, decisiones). La siguiente sesión empieza leyendo solo `CLAUDE.md` y `ROADMAP.md`.
+- Si una decisión de **diseño de juego** no está clara, no la inventes: apúntala en `ROADMAP.md` → "Preguntas para el jugador" y sigue con lo demás.
+
+## Convenciones
+- Idioma: interfaz, mensajes, commits y documentación en español. Identificadores de código en inglés/camelCase como ya está (`simulateMatchday`, `firstDivision`…); términos del dominio español donde ya existen (`Primera`, `Segunda`).
+- Las acciones del motor que el usuario dispara devuelven `{ ok, message, ... }`; la interfaz decide cómo mostrarlo (hoy `alert`, en la Fase 1 la bandeja de entrada).
+- Importes en `modules/`: rutas relativas con extensión `.js`. Un export solo si otro archivo lo usa.
+- Las vistas devuelven strings HTML a partir de `state`; no guardan nada en el DOM. Estado de interfaz (pestañas, selección) en `state.ui`/`state.selected*` (deuda: separarlo en la Fase 6).
+- Datos de clubes: `{ name, style, profile, prestige, budget, strength, colors:[c1,c2] }`. Prestigio/presupuesto/fuerza reales son **estimaciones ajustables**, no datos oficiales.
+
+## Antes de dar algo por terminado
+1. `npm test` en verde. 2. Si tocaste el motor de partido o el RNG: `npm run benchmark` y compara el tiempo. 3. `node tests/ui-smoke.cjs 1` (0 errores de consola, 1 temporada completa). 4. `git status` limpio y commit en español.
+Dónde buscar cosas: formato de competiciones → `tournamentSpecs.js`; ascensos/descensos y fin de temporada → `seasonClose.js`; fórmula del partido → `match.js`; alineaciones → `lineups.js`; textos de pantallas → `ui/dashboardView.js`, `matchViews.js`, `teamViews.js`, `competitionViews.js`, `seasonViews.js`.

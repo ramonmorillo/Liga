@@ -1,0 +1,251 @@
+import { getCompetitionTrophy, resolveCompetitionKey } from '../../data/trophies.js';
+import { contractSeasonsLeft, getTeamById } from '../core/state.js';
+import { ensureLineupSlots, FORMATIONS, getCoachTacticalFit, playerScore } from '../engine/lineups.js';
+import { buildPlayerStatusBadge, computePlayerStatus, ensurePlayerStatus } from '../engine/playerStatus.js';
+import { ensureSpecificPosition } from '../engine/positions.js';
+import { getTeamOffers, isPlayerMarketEligible, isTransferWindowOpen } from '../engine/transfers.js';
+import { crestSvg, kitSvg, money, positionNames, teamBadge } from './renderers.js';
+
+function clubHistoryBlock(state, team) {
+  const entries = (state.history.clubSeasonStats?.[team.id] || []).slice(-5).reverse();
+  const titleLog = (state.history.clubTitleLog || []).filter((entry) => entry.teamId === team.id);
+  const grouped = titleLog.reduce((acc, entry) => {
+    const key = resolveCompetitionKey(entry.titleKey);
+    acc[key] = acc[key] || { key, seasons: [] };
+    if (!acc[key].seasons.includes(entry.season)) acc[key].seasons.push(entry.season);
+    return acc;
+  }, {});
+
+  const trophies = Object.values(grouped)
+    .map((item) => {
+      const trophy = getCompetitionTrophy(item.key);
+      return { ...item, trophy, count: item.seasons.length, seasons: [...item.seasons].sort((a, b) => a - b) };
+    })
+    .sort((a, b) => b.count - a.count || a.trophy.name.localeCompare(b.trophy.name));
+
+  const all = state.history.clubSeasonStats?.[team.id] || [];
+  const best = all.length ? Math.min(...all.map((x) => x.position)) : '—';
+  const worst = all.length ? Math.max(...all.map((x) => x.position)) : '—';
+  const div1 = all.filter((x) => x.division === 1).length;
+  const div2 = all.filter((x) => x.division === 2).length;
+
+  return `<section class="card">
+    <h3>Palmarés</h3>
+    ${trophies.length ? `<div class="trophy-grid compact">${trophies.map((entry) => `<article class="trophy-row" style="--accent:${entry.trophy.accent}">
+      <span class="trophy-mark">${entry.trophy.icon}</span>
+      <div>
+        <strong>${entry.trophy.name}</strong>
+        <p class="small">${entry.count} título${entry.count > 1 ? 's' : ''} · Temporadas ${entry.seasons.join(', ')}</p>
+      </div>
+    </article>`).join('')}</div>` : '<p class="small">Sin títulos oficiales todavía.</p>'}
+    <p><strong>Mejor/Peor posición:</strong> ${best} / ${worst} · <strong>Temporadas:</strong> Primera ${div1} · Segunda ${div2}</p>
+    <div class="table-wrap"><table><thead><tr><th>Temp</th><th>Div</th><th>Pos</th><th>Pts</th></tr></thead><tbody>
+    ${entries.map((e) => `<tr><td>${e.season}</td><td>${e.division}</td><td>${e.position}</td><td>${e.points}</td></tr>`).join('') || '<tr><td colspan="4">Sin histórico aún</td></tr>'}
+    </tbody></table></div>
+  </section>`;
+}
+
+export function teamsView(state) {
+  const block = (title, teams) => `<section class="card"><h3>${title}</h3><div class="table-wrap"><table><thead><tr><th>Equipo</th><th>Div</th><th>Entrenador</th><th>Afición</th><th>Estadio</th><th>Presupuesto</th><th></th></tr></thead><tbody>
+  ${teams.map((team) => `<tr><td>${teamBadge(team)}</td><td>${team.division}</td><td>${team.coach?.name || '<span class="danger">Vacante</span>'}</td><td>${team.fanMood}</td><td>${team.stadium.name}</td><td>${money(team.budget)}</td><td><button class="btn" data-team="${team.id}" data-action="team-detail">Ver</button></td></tr>`).join('')}
+  </tbody></table></div></section>`;
+
+  return `<div class="grid">${block('Primera División', state.firstDivision)}${block('Segunda División', state.secondDivision)}</div>`;
+}
+
+export function teamDetailView(state) {
+  const team = getTeamById(state, state.selectedTeamId || state.userTeamId);
+  if (!team) return '<section class="card"><p>Equipo no encontrado.</p></section>';
+  team.squad.forEach((player) => ensureSpecificPosition(player, team.id));
+
+  const sorted = [...team.squad].sort((a, b) => b.overall - a.overall);
+  const avgAttendance = team.stadium.seasonHomeMatches ? Math.round(team.stadium.seasonAttendanceTotal / team.stadium.seasonHomeMatches) : 0;
+  const financeRows = (team.financialHistory || []).slice(0, 8);
+  const marketRows = (team.marketHistory || []).slice(0, 12);
+  const freeCoaches = [...(state.freeCoaches || [])].sort((a, b) => b.rating - a.rating).slice(0, 14);
+
+  state.ui = state.ui || { teamDetailTab: 'squad', selectedPlayerId: null };
+  const tabs = [
+    { key: 'squad', label: 'Plantilla' },
+    { key: 'lineup', label: 'Once titular' },
+    { key: 'sponsor', label: 'Patrocinio' },
+    { key: 'economy', label: 'Economía' },
+    { key: 'offers', label: 'Mercado' },
+    { key: 'honours', label: 'Palmarés' },
+  ];
+  const activeTab = tabs.some((tab) => tab.key === state.ui.teamDetailTab) ? state.ui.teamDetailTab : 'squad';
+  const selectedPlayer = team.squad.find((p) => p.id === state.ui.selectedPlayerId) || sorted[0] || null;
+  ensureLineupSlots(team);
+  const lineupSlots = team.lineup?.starterSlots || [];
+
+  const playerRow = (player) => {
+    ensureSpecificPosition(player, team.id);
+    const status = buildPlayerStatusBadge(player);
+    const contractLeft = contractSeasonsLeft(player, state.year);
+    const releaseAllowed = team.squad.length > 18 && player.form <= 64;
+    return `<tr>
+      <td><button class="btn" data-action="player-detail" data-player="${player.id}">${player.name} ${player.surname}</button></td>
+      <td>${status.icon} ${status.label}</td>
+      <td>${player.specificPosition || player.position}</td>
+      <td>${player.age}</td>
+      <td>${player.nationality}</td>
+      <td>${player.overall}</td>
+      <td>${player.potential}</td>
+      <td>Hasta ${player.contractEndYear || '—'}</td>
+      <td>${contractLeft} temp.</td>
+      <td>${player.energy}/${player.form}/${player.morale}</td>
+      <td>${player.seasonGoals}</td>
+      <td>${releaseAllowed ? `<button class="btn danger" data-action="release-player" data-team="${team.id}" data-player="${player.id}">Dar carta de libertad</button>` : '<span class="small">No recomendado</span>'}</td>
+    </tr>`;
+  };
+
+  const selectedStatus = selectedPlayer ? buildPlayerStatusBadge(selectedPlayer) : null;
+  if (selectedPlayer) {
+    ensurePlayerStatus(selectedPlayer);
+    computePlayerStatus(selectedPlayer);
+  }
+
+  const squadTab = `<section class="card">
+      <h3>Plantilla</h3>
+      ${selectedPlayer ? `<div class="player-focus"><strong>${selectedPlayer.name} ${selectedPlayer.surname}</strong><span class="tag">${selectedStatus.icon} ${selectedStatus.label}</span><span class="small">Posición ${selectedPlayer.specificPosition || selectedPlayer.position} (${positionNames[selectedPlayer.position]}) · Valor ${money(selectedPlayer.value)}</span></div>` : ''}
+      <div class="table-wrap"><table><thead><tr><th>Jugador</th><th>Estado</th><th>Pos</th><th>Edad</th><th>Nac.</th><th>Med</th><th>Pot</th><th>Contrato</th><th>Restante</th><th>E/F/M</th><th>Goles</th><th>Acciones</th></tr></thead><tbody>
+      ${sorted.map(playerRow).join('')}
+      </tbody></table></div>
+    </section>`;
+
+  const economyTab = `<section class="card">
+      <h3>Economía reciente</h3>
+      <p><strong>Presupuesto actual:</strong> ${money(team.budget)}</p>
+      <div class="table-wrap"><table><thead><tr><th>Concepto</th><th>Importe</th><th>Temp.</th></tr></thead><tbody>
+      ${financeRows.map((row) => `<tr><td>${row.text}</td><td>${money(row.amount)}</td><td>${row.season}</td></tr>`).join('') || '<tr><td colspan="3">Sin movimientos recientes.</td></tr>'}
+      </tbody></table></div>
+      <h3>Movimientos de mercado</h3>
+      <div class="table-wrap"><table><thead><tr><th>Temp.</th><th>Operación</th><th>Jugador</th><th>Origen</th><th>Destino</th><th>Coste</th></tr></thead><tbody>
+      ${marketRows.map((row) => `<tr><td>${row.season}</td><td>${row.operation || row.type}</td><td>${row.playerName || '—'}</td><td>${row.origin || row.fromTeamName || team.name}</td><td>${row.destination || row.toTeamName || team.name}</td><td>${typeof row.fee === 'number' ? money(row.fee) : typeof row.cost === 'number' ? money(row.cost) : '—'}</td></tr>`).join('') || '<tr><td colspan="6">Sin movimientos de mercado registrados.</td></tr>'}
+      </tbody></table></div>
+    </section>`;
+
+  const sponsorOffers = (team.sponsorship?.offers || []).filter((offer) => ['pending', 'rechazada', 'activa'].includes(offer.status)).slice(0, 8);
+  const activeSponsor = (team.sponsorship?.contracts || []).find((contract) => contract.id === team.sponsorship?.activeContractId && contract.status === 'active');
+  const sponsorTab = `<section class="card">
+      <h3>Patrocinio de camiseta</h3>
+      <p><strong>Patrocinador activo:</strong> ${activeSponsor ? `${activeSponsor.sponsor} (hasta T${activeSponsor.endSeason})` : 'Sin patrocinador principal'}</p>
+      <div class="table-wrap"><table><thead><tr><th>Marca</th><th>Importe</th><th>Duración</th><th>Inicio</th><th>Estado</th><th>Acción</th></tr></thead><tbody>
+      ${sponsorOffers.map((offer) => `<tr>
+        <td>${offer.sponsor}</td>
+        <td>${money(offer.amount)}/temp.</td>
+        <td>${offer.seasons}</td>
+        <td>${offer.startSeason}</td>
+        <td>${offer.status}</td>
+        <td>${offer.status === 'pending' && team.id === state.userTeamId ? `<button class="btn primary" data-action="accept-sponsor" data-team="${team.id}" data-offer="${offer.id}">Aceptar</button>
+          <button class="btn danger" data-action="reject-sponsor" data-team="${team.id}" data-offer="${offer.id}">Rechazar</button>` : '<span class="small">Gestionado</span>'}</td>
+      </tr>`).join('') || '<tr><td colspan="6">Sin ofertas nuevas.</td></tr>'}
+      </tbody></table></div>
+    </section>`;
+
+  const slotCard = (slot) => {
+    const player = team.squad.find((entry) => entry.id === slot.playerId);
+    const adaptation = Math.round((slot.adaptation || 0) * 100);
+    return `<button class="lineup-slot ${adaptation < 70 ? 'out-of-role' : ''}" data-action="select-slot" data-slot="${slot.slotId}" style="left:${slot.x}%;top:${slot.y}%;">
+      <strong>${player ? `${player.name} ${player.surname}` : 'Vacío'}</strong>
+      <span>${slot.role} · ${player ? (player.specificPosition || player.position) : '—'} · Ajuste ${adaptation}%</span>
+    </button>`;
+  };
+  const getSwapComparison = (slotId, incomingId) => {
+    const slot = lineupSlots.find((entry) => entry.slotId === slotId);
+    const outgoing = team.squad.find((entry) => entry.id === slot?.playerId);
+    const incoming = team.squad.find((entry) => entry.id === incomingId);
+    if (!outgoing || !incoming) return '';
+    const outgoingStatus = buildPlayerStatusBadge(outgoing);
+    const incomingStatus = buildPlayerStatusBadge(incoming);
+    return `<div class="swap-compare">
+      <strong>Comparativa cambio</strong>
+      <div><span>Sale:</span> ${outgoing.name} ${outgoing.surname} · ${outgoing.specificPosition || outgoing.position} · Pot ${outgoing.potential} · ${outgoingStatus.label} · Energía ${outgoing.energy}</div>
+      <div><span>Entra:</span> ${incoming.name} ${incoming.surname} · ${incoming.specificPosition || incoming.position} · Pot ${incoming.potential} · ${incomingStatus.label} · Energía ${incoming.energy}</div>
+    </div>`;
+  };
+  const coachFit = getCoachTacticalFit(team, team.lineup);
+  const selectedSlot = state.ui.selectedLineupSlot || lineupSlots[0]?.slotId;
+  const lineupTab = `<section class="card">
+      <h3>Once titular y táctica</h3>
+      <p class="small">Ajuste entrenador: <strong>${Math.round(coachFit.fit * 100)}%</strong> · Impacto ${coachFit.penalty < 1 ? 'penalización' : 'bonificación'} x${coachFit.penalty.toFixed(2)} · ${coachFit.reason}</p>
+      <div class="pitch">
+        <div class="pitch-zone defensive"></div>
+        <div class="pitch-zone middle"></div>
+        <div class="pitch-zone attack"></div>
+        <div class="center-circle"></div>
+        <div class="center-spot"></div>
+        <div class="box top"></div>
+        <div class="goal-box top"></div>
+        <div class="box bottom"></div>
+        <div class="goal-box bottom"></div>
+        <div class="goal top"></div>
+        <div class="goal bottom"></div>
+        ${lineupSlots.map(slotCard).join('')}
+      </div>
+      <h4>Banquillo</h4>
+      <div class="table-wrap"><table><thead><tr><th>Jugador</th><th>Pos</th><th>Nivel</th><th>Acción</th></tr></thead><tbody>
+      ${(team.lineup?.bench || []).map((playerId) => {
+    const player = team.squad.find((entry) => entry.id === playerId);
+    if (!player) return '';
+    return `<tr><td>${player.name} ${player.surname}</td><td>${player.specificPosition || player.position}</td><td>${Math.round(playerScore(player))}</td><td>
+      <button class="btn" data-action="swap-lineup" data-team="${team.id}" data-slot="${selectedSlot}" data-player="${player.id}" ${selectedSlot ? '' : 'disabled'}>Entrar por slot ${selectedSlot || '—'}</button>
+      ${selectedSlot ? getSwapComparison(selectedSlot, player.id) : ''}
+    </td></tr>`;
+  }).join('') || '<tr><td colspan="4">Sin suplentes disponibles.</td></tr>'}
+      </tbody></table></div>
+    </section>`;
+
+  const honoursTab = clubHistoryBlock(state, team);
+  const incomingOffers = getTeamOffers(state, team.id);
+  const playersInMarket = team.squad.filter((player) => isPlayerMarketEligible(player, state.year));
+  const userTeam = getTeamById(state, state.userTeamId);
+  const isSellerUserTeam = team.id === state.userTeamId;
+  const canBidFromUserTeam = userTeam && userTeam.id !== team.id && isTransferWindowOpen(state);
+  const offersTab = `<section class="card">
+      <h3>Mercado del club</h3>
+      <p class="small">Ventana actual: ${isTransferWindowOpen(state) ? state.transferWindow : 'cerrado'}.</p>
+      <div class="table-wrap"><table><thead><tr><th>Jugador</th><th>Pos</th><th>Edad</th><th>Valor</th><th>Contrato</th><th>Ofertas</th><th>Acciones</th></tr></thead><tbody>
+      ${playersInMarket.map((player) => {
+    const playerOffers = incomingOffers.filter((offer) => offer.playerId === player.id);
+    const offerList = playerOffers.map((offer) => `${offer.buyerTeamName}: ${money(offer.amount)} (${offer.status})`).join('<br>');
+    const bestAmount = Math.round(player.value * 1.08);
+    return `<tr>
+          <td>${player.name} ${player.surname}</td>
+          <td>${player.specificPosition || player.position}</td>
+          <td>${player.age}</td>
+          <td>${money(player.value)}</td>
+          <td>Hasta ${player.contractEndYear || '—'}</td>
+          <td>${offerList || '<span class="small">Sin ofertas</span>'}</td>
+          <td>
+            ${canBidFromUserTeam ? `<button class="btn" data-action="make-offer" data-seller="${team.id}" data-player="${player.id}" data-amount="${bestAmount}">Ofertar ${money(bestAmount)}</button>` : ''}
+            ${playerOffers.filter((offer) => offer.status === 'pending').map((offer) => isSellerUserTeam
+      ? `<button class="btn primary" data-action="accept-offer" data-offer="${offer.id}">Aceptar</button><button class="btn danger" data-action="reject-offer" data-offer="${offer.id}">Rechazar</button>`
+      : `<span class="small">${offer.status === 'pending' ? 'Pendiente (IA)' : offer.status}</span>`).join('')}
+          </td>
+        </tr>`;
+  }).join('') || '<tr><td colspan="7">No hay jugadores en mercado para este club.</td></tr>'}
+      </tbody></table></div>
+    </section>`;
+
+  return `<div class="grid two">
+    <section class="card">
+      <div class="club-head">${crestSvg(team, 72)}<div><h2>${team.name}</h2><p>División ${team.division} · Estilo ${team.style}</p></div></div>
+      <p><strong>Entrenador:</strong> ${team.coach ? `${team.coach.name} (${team.coach.age}) · ${team.coach.style}` : '<span class="danger">Vacante abierta</span>'}</p>
+      <p><strong>Estadio:</strong> ${team.stadium.name} (${team.stadium.capacity.toLocaleString('es-ES')})</p>
+      <p><strong>Afición:</strong> ${team.fanMood} · Media ${avgAttendance.toLocaleString('es-ES')}</p>
+      <p><strong>Formación:</strong>
+      <select data-action="formation" data-team="${team.id}">${Object.keys(FORMATIONS).map((f) => `<option value="${f}" ${team.lineup.formation === f ? 'selected' : ''}>${f}</option>`).join('')}</select></p>
+      <button class="btn" data-action="set-user-team" data-team="${team.id}">Controlar este equipo</button>
+      <button class="btn" data-action="auto-team-lineup" data-team="${team.id}">Alineación óptima</button>
+      <button class="btn danger" data-action="dismiss-coach" data-team="${team.id}" ${team.coach ? '' : 'disabled'}>Cesar entrenador</button>
+      <h4>Entrenadores libres</h4>
+      <div class="table-wrap"><table><thead><tr><th>Nombre</th><th>Nac.</th><th>Estilo</th><th>Nivel</th><th>Coste anual</th><th></th></tr></thead><tbody>
+      ${freeCoaches.map((coach) => `<tr><td>${coach.name}</td><td>${coach.nationality || 'España'}</td><td>${coach.style}</td><td>${coach.rating}</td><td>${money(coach.salary || 0)}</td><td><button class="btn" data-action="hire-coach" data-team="${team.id}" data-coach="${coach.id}" ${team.coach ? 'disabled' : ''}>Contratar</button></td></tr>`).join('') || '<tr><td colspan="6">No hay técnicos libres.</td></tr>'}
+      </tbody></table></div>
+      <div class="kit-row"><div><h5>Primera</h5>${kitSvg(team.kits.primary, 72, team.sponsorship?.currentSponsor || '')}</div><div><h5>Segunda</h5>${kitSvg(team.kits.away, 72, team.sponsorship?.currentSponsor || '')}</div></div>
+      <div class="tabs">${tabs.map((tab) => `<button class="btn ${activeTab === tab.key ? 'primary' : ''}" data-action="team-tab" data-tab="${tab.key}">${tab.label}</button>`).join('')}</div>
+    </section>
+    ${activeTab === 'squad' ? squadTab : activeTab === 'lineup' ? lineupTab : activeTab === 'sponsor' ? sponsorTab : activeTab === 'economy' ? economyTab : activeTab === 'offers' ? offersTab : honoursTab}
+  </div>`;
+}

@@ -1,0 +1,166 @@
+# ROADMAP — Liga Manager → juego de gestión tipo Football Manager
+
+Leyenda: **[DATO]** comprobado en el código o ejecutando; **[INTERP]** interpretación mía; **[REC]** recomendación.
+Rama de trabajo: `fm-evolution`. Léete primero `CLAUDE.md`.
+
+## 0. Estado
+
+| Fase | Estado |
+|---|---|
+| 0 — Base técnica | ✅ Hecha (esta sesión) |
+| 1 — Identidad y carrera | 🔄 En curso: 1A ✅ · 1B, 1C, 1D pendientes |
+| 2 — Jugadores al estilo FM | ⏳ |
+| 3 — Tácticas y motor de partido | ⏳ |
+| 4 — Día a día | ⏳ |
+| 5 — Mercado | ⏳ |
+| 6 — Pulido | ⏳ |
+
+## 1. Fase 0 — qué se hizo, con qué evidencia
+
+**Hecho**
+- Rama `fm-evolution`. `modules/` dividido en `core/` (rng, estado, guardado puro), `engine/` (27 módulos) y `ui/` (vistas por pantalla, renderers, storage).
+- `seasonEngine.js` (1.773 líneas) → `season`, `dateRunner`, `calendar`, `league`, `cups`, `tournaments`, `tournamentSpecs`, `europe`, `europeSlots`, `externalTeams`, `seasonClose`, `coaches`, `sponsorships`, `finance`, `news`, `matchRecord`. `state.js` (568) → `core/state`, `newGame`, `clubs`, `players`, `coaches`. `ui.js` (644) → 8 archivos de vista.
+- RNG con semilla (`core/rng.js`, mulberry32, estado en `state.rng`). Eliminados unos 50 usos de `Math.random` y los `Date.now`; ids con `uid()`.
+- Eliminado el duplicado `data/second_division.js`, y código muerto: `generator.js` (nadie lo importaba), `generateKnockoutRounds`, las migraciones de partidas antiguas (`enrichLegacyState`, `normalizeExternalLeagueData`).
+- `CURRENT_STATE_VERSION` 12 → **13**; clave de guardado nueva `liga-manager-fm-save-v13`; las partidas antiguas se ignoran.
+- 23 pruebas (`npm test`): RNG, temporada completa determinista (campeón fijo con semilla 42), coherencia de clasificaciones (puntos = 3G+E, GF total = GC total, coincide con el archivo de partidos), guardar/cargar idéntico (y la simulación continúa igual tras cargar), reglas de arquitectura (sin `Math.random`, sin DOM en el motor, capas, ≤ ~400 líneas). Comprobado que las pruebas de clasificación **fallan** si se sabotea el reparto de puntos o los goles.
+- `tests/benchmark.js`, `tests/ui-smoke.cjs` (opcional, Playwright).
+
+**Verificación de que el comportamiento no cambió** [DATO]: con la semilla 42, el hash SHA-256 del estado completo tras una temporada y 40 fechas más es **idéntico** antes y después de partir los módulos (`03d3e934633f99d2`). Lo único que cambia el azar respecto al código original es lo esperado de pasar a un RNG con semilla (el original no era reproducible) y de barajar con Fisher-Yates en lugar de `sort(() => Math.random() - 0.5)` (este último es un barajado sesgado).
+Interfaz (Chromium real): 11 pantallas, 2 temporadas completas con el botón, **0 errores de consola**; recargar conserva la partida; exportar→importar funciona; un JSON de versión 12 se rechaza con mensaje.
+
+**Rendimiento base** [DATO] (`npm run benchmark`, este entorno): ~90 ms por temporada completa (Primera + Segunda + copas), ~0,25 ms por partido, partida nueva en ~22 ms.
+
+**Decisiones tomadas**
+- **RNG enlazado de forma global** (`bindRng(state)`) en lugar de pasarlo como parámetro por todo el código: cambio mínimo y sin tocar firmas (unos 50 usos en 10 archivos). Coste: si hay varias partidas vivas hay que enlazar la correcta; ya lo hacen los puntos de entrada del motor. **[REC]** En la Fase 3 el motor de partido debe recibir el generador como parámetro explícito (es el sitio donde la pureza importa para calibrar).
+- **Estructura plana en `engine/`** (27 archivos, sin subcarpetas): menos rutas largas; los nombres indican la responsabilidad. Reevaluar si pasa de ~35.
+- **Sin migraciones**: se borró todo el código de compatibilidad con v12 (el usuario lo pidió).
+- `app.js` se queda en la raíz (252 líneas, bajo el límite); se parte cuando entre la bandeja de entrada (Fase 1).
+
+## 2. Hallazgos de la auditoría
+
+### Bugs
+| # | Hallazgo | Evidencia | Prioridad |
+|---|---|---|---|
+| B1 | ✅ *Resuelto en 1A.* **El guardado reventaba en la temporada 3.** `localStorage.setItem` supera la cuota (~5 MB) y lanza excepción; la partida deja de guardarse. **Ya ocurría en `main`** (no lo introdujo la Fase 0). | [DATO] Reproducido en Chromium en ambas ramas: error en el clic ~130 (temporada 3), clave de ~5,2 M caracteres. Tras 5 temporadas el estado pesa 7,6 MB. | **Crítica** (bloquea una carrera de varias temporadas) |
+| B2 | Causa de B1 | [DATO] Tras 2 temporadas (3,5 MB): `matchArchive` 47 %; `matchdaySummaries` 16 % **y** `history.matchdays` 16 % (mismo contenido duplicado); `_externalTournamentTeams` (caché) 2 %. `matchArchive` guarda eventos, goles y estadísticas de cada partido para siempre. | — |
+
+### Límites del diseño que condicionan la Fase 1 (todos verificados en el código)
+- **L1** El equipo del usuario es `firstDivision[0]` (`engine/newGame.js`, `userTeamId`). Varias partes del motor ya usan `userTeamId`, así que cambiarlo es viable.
+- **L2** Ascensos/descensos y tamaño de ligas fijos a 16 equipos: `seasonClose.js` usa `slice(0, 2)`, `slice(-2)`, `slice(0, 14)`, `slice(2)`. La Copa toma 16 equipos de Primera (`tournaments.js:48`, `tournamentSpecs.js` `slots: 16`).
+- **L3** El calendario usa **posiciones absolutas** (`anchors: [4]`, `[9]`, `[14,15]`, `[19]`…) pensadas para 30 jornadas de liga. Con 20 equipos (38 jornadas) las copas quedarían amontonadas al principio. Hay que derivarlas de la longitud de la liga.
+- **L4** El número de jornadas se calcula **solo** con Primera (`buildSeasonCalendar`: `(n-1)*2`) y Segunda se juega en las mismas fechas. Segunda con 22 equipos tiene 42 jornadas > 38 de Primera: **sobrarían 4 jornadas sin jugar**. Hoy Segunda tiene 8 equipos, por eso no se nota.
+- **L5** Si el usuario elige un club de Segunda, no juega la Copa (solo entran equipos de Primera).
+- **L6** Las competiciones "europeas" y las ligas extranjeras son **inventadas** (`europe.js`, nombres como "Copa Estelar Dorada"). Siguen siendo válidas con la restricción 3.
+
+### Deuda técnica
+- `render()` (`ui/render.js`) construye **las 13 pantallas** en cada repintado y solo muestra una [DATO]. Funciona (~ms), pero es trabajo inútil: pasar a funciones perezosas en la Fase 6 (o antes si molesta).
+- 13 llamadas a `alert()/confirm()` en `app.js` → sustituir por la bandeja de entrada (Fase 1).
+- `state.ui` y `state.selected*` mezclan estado de interfaz con la partida guardada.
+- Código de reparación de partidas antiguas que ya no tiene sentido (sin migraciones): `repairStuckSeasonTransition`, `repairInternationalCalendarState`, `repairCalendarEventIntegrity`, alias en `TOURNAMENT_ALIASES`. **[REC]** Quitarlo cuando haya pruebas de cierre de temporada con más casos (Fase 1B). No lo he tocado ahora para no cambiar comportamiento.
+- Exports sin uso externo: `validateLineup`, `getFreeCoaches`, `getMarketPlayers`, `transferPlayer`, `countNonEu`, `isNonEu`, `specificPositionNames`, `loadGame`, `chance`, `randFloat` (varios se usarán en fases siguientes).
+- `engine/transfers.js` tiene 404 líneas (en el límite). Dividir en la Fase 5.
+- Condición redundante en `cups.js` (`!round.twoLegged && (!round.twoLegged || …)`); sin efecto, limpiar cuando se toque.
+
+## 3. Preguntas para el jugador (decisiones de diseño sin resolver — no las he inventado)
+
+1. **Ascensos y descensos.** Hoy 2 directos. En España son 3 (2 directos + playoff entre 3-6.º). ¿Mantener 2/2 simple, pasar a 3/3 directos, o reproducir el playoff?
+2. **Copa.** ¿Solo equipos de Primera y Segunda (42) con sorteo directo, o formato real con equipos de categorías inferiores (no tendríamos esos clubes)? Impacta L2/L5.
+3. **Competiciones europeas.** ¿Mantener las inventadas actuales o usar nombres reales (Champions, Europa League)? Los nombres de competiciones también son marca; **[REC]** mantener inventadas y decirlo en la ayuda.
+4. **Clubes extranjeros.** ¿Siguen ficticios? (Ahora sí.)
+5. **Muerte súbita del mánager.** Si la confianza de la directiva llega a cero, ¿hay despido y fin de partida, o solo aviso y "oferta de otro club"?
+6. **Dificultad.** ¿Un único nivel o selector (afecta presupuesto inicial, tolerancia de la directiva, IA de fichajes)?
+7. **Granularidad del tiempo.** Hoy 1 "fecha" = 1 evento. ¿Seguimos así hasta la Fase 6 o se prefiere ya calendario por días con semanas de entrenamiento? (Afecta a la Fase 4.)
+8. **Plantilla.** ¿Tamaño máximo (hoy 30) y mínimo (hoy 18) y reglas de extracomunitarios (hoy máx. 3) se mantienen? Son reglas inventadas del juego, no las reales.
+9. **Revisión de la lista de clubes.** ¿Quién valida la lista de Primera/Segunda de la temporada que se quiera simular (ver 1C)?
+
+## 4. Hoja de ruta por fases
+
+> Cada fase termina con: `npm test` verde, `node tests/ui-smoke.cjs 1` sin errores, `ROADMAP.md` al día y commit en `fm-evolution`.
+> Cada tarea lleva su criterio de aceptación entre paréntesis → debe poder comprobarse con una prueba o un comando.
+
+### Fase 1 — Identidad y carrera
+*Cambio respecto a la propuesta inicial [REC]: se divide en cuatro bloques ordenados por dependencia, porque la auditoría muestra que los clubes reales (20 y 22) **rompen** hoy el calendario (L2–L5) y que sin arreglar B1 no se puede jugar más de 2 temporadas.*
+
+**1A — Guardado estable (prerrequisito, B1/B2) ✅ HECHO**
+- [x] `saveGame` no lanza excepción: devuelve `{ok, emergency}`; si no cabe, compacta todos los partidos y reintenta una vez; si aun así falla, muestra el aviso rojo `#save-warning` (usa «Exportar partida JSON»).
+- [x] Reducción de tamaño: `engine/archive.js` compacta los partidos de temporadas ya cerradas (solo quedan temporada, jornada, competición, ids de equipo, marcador y penaltis; el nombre se reconstruye con el id). Solo la temporada en curso conserva goles/eventos/estadísticas. Eliminado `history.matchdays` (duplicado que nadie leía). `matchdaySummaries` acotado a 60 (solo se lee el último).
+- [x] Resultado medido [DATO]: 10 temporadas = **2,57 M caracteres** (antes 14,0); crecimiento ≈ 0,2 M/temporada en régimen. Pruebas en `tests/savesize.test.js` (< 3 M tras 10 temporadas, recarga con hash idéntico, crecimiento por temporada < 0,2 M, partidos antiguos compactos). Humo de interfaz de 4 temporadas (197 fechas) sin errores ni aviso; aviso verificado con cuota llena simulada.
+- **Decisiones:** (a) `_externalTournamentTeams` **se sigue guardando** (0,16 M): regenerarlo al cargar consumiría azar en otro momento y rompería la reproducibilidad. (b) El detalle de partidos de temporadas pasadas se pierde a propósito: ninguna pantalla lo consulta [DATO: grep de `matchArchive`]. Si una fase futura quiere "historial de enfrentamientos", basta el registro compacto. (c) Umbral 3 M elegido con margen sobre los ~5,2 M de cuota medidos, porque la Fase 2 añadirá atributos por jugador (+tamaño). Si se queda corto: IndexedDB (Fase 6).
+- **Pendiente [INTERP]:** el crecimiento residual viene de `firstDivision`/`secondDivision` (historiales por club), `europeExternal.history` e `history.*`. Vigilar con `savesize.test.js` al añadir datos por jugador en la Fase 2.
+
+**1B — Divisiones y calendario configurables (prerrequisito de 1C; L2–L5)**
+- [ ] Parámetros de liga en datos/estado: nº de equipos por división, ascensos, descensos (según respuesta a Pregunta 1).
+- [ ] `seasonClose.js` sin números fijos; `buildSeasonCalendar` calcula jornadas **por división** y deriva los anclajes de copas/Europa de la longitud real.
+- [ ] Segunda con más jornadas que Primera se juega entera.
+- [ ] Copa que admite equipos de ambas divisiones (según Pregunta 2).
+- (Aceptación: pruebas con 20/22 equipos *ficticios* de relleno: 3 temporadas simuladas, todas las jornadas jugadas, nº de equipos por división constante, clasificaciones coherentes, la copa y Europa caen repartidas a lo largo del calendario.)
+
+**1C — Clubes reales y nueva partida**
+- [ ] `data/clubs.js`: 20 clubes de Primera y 22 de Segunda con `name`, `shortName`, `colors:[c1,c2]`, `prestige`, `budget`, `strength` (estimaciones ajustables, marcadas como tales). Sin escudos ni imágenes.
+- [ ] Aviso visible **"LISTA PENDIENTE DE REVISIÓN"** en pantalla mientras `state.clubsReviewed` sea falso; botón/constante para que el jugador la valide. **Incertidumbre [DATO]:** mi conocimiento de la composición exacta de las ligas de la temporada que se quiera simular puede no estar al día; la lista es un borrador que el jugador debe contrastar.
+- [ ] Aviso legal breve en la pantalla de ayuda: juego no oficial y no afiliado; nombres de clubes usados solo como referencia. **[REC]** (los nombres de club son marcas; es un riesgo bajo pero evitable).
+- [ ] Pantalla de nueva partida: elegir club (filtro por división, ver prestigio/presupuesto/fuerza) y nombre del mánager; opcional: semilla.
+- [ ] `userTeamId` ya no es `firstDivision[0]` (L1). Mantener `data/teams.js` y `secondDivision.js` (ficticios) como modo de pruebas hasta que 1C esté validado; retirarlos después.
+- (Aceptación: prueba que crea partida con cada uno de los 42 clubes y simula 1 temporada sin error; nombres únicos; todos con 2 colores hex válidos; ningún archivo de imagen en el repo; fuerza media por club ordenada coherentemente con el prestigio.)
+
+**1D — Directiva y bandeja de entrada**
+- [ ] `state.inbox` (mensajes: noticias, ofertas, avisos) con tipo, fecha, leído/no leído y acción asociada.
+- [ ] Sustituir **todos** los `alert()/confirm()` (13) por bandeja/modales propios. (Prueba: ningún `alert(`/`confirm(` en `app.js` ni `ui/`; el humo de interfaz no recibe diálogos del navegador.)
+- [ ] Objetivos de la directiva al inicio de temporada según prestigio/presupuesto (liga, copa) y **confianza del mánager** 0–100 que se actualiza tras cada fecha. (Prueba: la confianza sube/baja de forma monótona con resultados; objetivos coherentes con prestigio — p. ej. club de mayor prestigio no recibe objetivo "evitar descenso".) Consecuencia del despido según Pregunta 5.
+- [ ] Partir `app.js` en `ui/actions.js` + entrada mínima.
+
+### Fase 2 — Jugadores al estilo FM
+*Decisión técnica [REC]: mantener `overall` como **valor derivado y cacheado** de los atributos y la posición, en vez de borrarlo. `overall` lo usan alineaciones, partido, fichajes, premios y vistas; así se migra por etapas sin reescribir todo a la vez.*
+- [ ] Atributos 1–20: técnicos, mentales, físicos y de portero. Posiciones y valoración por posición (`positionRating(player, position)`). **Nota:** las posiciones específicas ya existen (`positions.js`); reutilizar.
+- [ ] Potencial oculto (no visible para el usuario salvo informe de ojeador, Fase 5), personalidad básica, forma, moral, condición física y contrato (`contractEndYear` ya existe).
+- [ ] Progresión por edad, potencial, minutos jugados y entrenamiento (sustituye el crecimiento uniforme de `ageAndEvolveSquads`).
+- [ ] Ficha de jugador (UI).
+- [ ] Calidad media de cada club coherente con su prestigio.
+- (Aceptación: prueba estadística con semilla fija — la media de `overall` de las plantillas correlaciona con `prestige` (Spearman a fijar tras medir; objetivo orientativo ≥ 0,9 al inicio); a 20 temporadas simuladas los jóvenes de alto potencial crecen de media y los mayores de 32 decaen; atributos siempre en [1,20]; ninguna pantalla muestra `potential` oculto.)
+
+### Fase 3 — Tácticas y motor de partido
+- [ ] Formaciones, roles por puesto, mentalidad, presión, línea defensiva, ritmo y anchura (extiende `lineups.js` y el `style` actual).
+- [ ] **Motor por eventos**: cadenas de posesión (zona → acción → resultado) según atributos enfrentados y tácticas, con **xG por ocasión**. Un solo motor con dos modos: *directo* (con narración) y *rápido* (sin texto) que usan **el mismo código y el mismo azar**.
+- [ ] Partido en directo: narración, estadísticas, cambios, ajustes tácticos, charla del descanso. El resto de partidos, modo rápido.
+- [ ] El generador se pasa **como parámetro explícito** al motor de partido.
+- [ ] **Presupuesto de rendimiento [REC]:** modo rápido ≤ 1 ms/partido (hoy 0,25 ms con el cálculo estadístico), para que la calibración de 500 temporadas de Primera (~190.000 partidos) tarde del orden de minutos. Medir con `npm run benchmark`.
+- [ ] **Calibración** (`tests/calibrate.js`): simula 500 temporadas y comprueba rangos. Cifras objetivo — **[ESTIMACIÓN ajustable, NO verificada con fuente en esta sesión]**; deben contrastarse con datos reales de la liga (no los tengo cargados) antes de darlas por buenas:
+
+  | Métrica | Rango objetivo (estimación) |
+  |---|---|
+  | Goles por partido | 2,4 – 2,9 |
+  | Victoria local | 40 – 48 % |
+  | Empates | 22 – 29 % |
+  | Victoria visitante | 25 – 33 % |
+  | Puntos del campeón (38 jornadas) | 80 – 95 |
+  | Puntos del último | 20 – 35 |
+  | El equipo de mayor fuerza inicial gana la liga | 30 – 60 % de las temporadas |
+
+  La calibración debe documentar la cifra obtenida, el rango y de dónde sale (fuente o "estimación").
+- (Aceptación: `node tests/calibrate.js` imprime una tabla y sale con código ≠ 0 si una métrica cae fuera de rango; golden de `tests/season.test.js` actualizado y anotado aquí; el humo de interfaz juega un partido en directo completo sin error.)
+
+### Fase 4 — Día a día
+- [ ] Entrenamiento semanal por áreas (físico, técnico, táctico, porteros) y cuerpo técnico (calidad del staff modifica el efecto).
+- [ ] Lesiones según la carga (minutos y entrenamiento) en lugar de tirada fija por partido.
+- [ ] Moral y dinámica del vestuario (promesas, minutos, resultados, líderes).
+- [ ] Rotaciones y fatiga acumulada con consecuencias en el motor de partido.
+- (Aceptación: pruebas deterministas que muestren que más carga ⇒ más lesiones y más forma, y que el descanso revierte; ningún jugador con condición < umbral inicia sin aviso.) Depende de Pregunta 7.
+
+### Fase 5 — Mercado
+- [ ] Ojeadores con informes de **precisión variable** (error dependiente de la calidad del ojeador; el atributo real nunca se muestra exacto).
+- [ ] Valor de mercado según atributos, edad, contrato y posición; masa salarial y presupuesto (hoy `value`/`clause` se calculan con `overall²`).
+- [ ] Negociación (traspaso, cesión, cláusulas, salario), renovaciones y fichajes de la IA coherentes con presupuesto y plantilla.
+- [ ] Dividir `engine/transfers.js` (404 líneas): ofertas / valoración / contratos.
+- (Aceptación: tras 10 temporadas ningún club con presupuesto negativo no explicado, plantillas dentro de límites, distribución de valores razonable; informe de ojeador con error medible y reproducible con semilla.)
+
+### Fase 6 — Pulido
+- [ ] Interfaz estilo FM: barra lateral, tablas ordenables, avance por días/semanas con botón "Continuar", uso en móvil (probar a 390 px de ancho), ayuda dentro del juego.
+- [ ] Rendimiento: pantallas con renderizado perezoso (ver deuda), separar estado de interfaz del guardado, valorar IndexedDB.
+- [ ] Limpieza: quitar reparaciones de estado antiguo y exports sin uso (ver deuda).
+- (Aceptación: `ui-smoke` en viewport móvil sin desbordes horizontales; tiempo de repintado medido y documentado; 10 temporadas guardables.)
+
+## 5. Registro de cambios del motor (para el golden y la calibración)
+| Fecha | Cambio | `GOLDEN_CHAMPION_S1` (semilla 42) |
+|---|---|---|
+| Fase 0 | RNG con semilla + reestructuración (comportamiento equivalente) | Real Rojo |

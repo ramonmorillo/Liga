@@ -1,4 +1,4 @@
-import { allTeams } from './state.js';
+import { allTeams } from '../core/state.js';
 
 export function registerTeamTitle(state, teamId, titleKey, season = state.season) {
   const alreadyLogged = (state.history.clubTitleLog || []).some((entry) => entry.teamId === teamId && entry.titleKey === titleKey && entry.season === season);
