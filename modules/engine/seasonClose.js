@@ -1,4 +1,5 @@
 import { compactOldMatches } from './archive.js';
+import { evaluateSeasonObjective, setSeasonObjective } from './board.js';
 import { allTeams, getTeamById, sortStandings } from '../core/state.js';
 import { getSeasonAwards } from './awards.js';
 import { priorityByType } from './calendar.js';
@@ -143,6 +144,7 @@ export function ensureCompetitionsResolvedBeforeClosure(state) {
 export function finalizeSeason(state) {
   sortStandings(state.firstStandings);
   sortStandings(state.secondStandings);
+  evaluateSeasonObjective(state);
 
   const firstChampion = getTeamById(state, state.firstStandings[0].teamId);
   const { promotions } = state.rules;
@@ -279,6 +281,7 @@ export function finalizeSeason(state) {
   payRecurringSponsorships(state);
   generateSponsorshipOffers(state);
   archivePlayers(state);
+  setSeasonObjective(state);
 }
 
 export function repairStuckSeasonTransition(state) {

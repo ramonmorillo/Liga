@@ -14,11 +14,13 @@ export const views = {
   history: 'history',
   endSeason: 'endSeason',
   help: 'help',
+  inbox: 'inbox',
 };
 
-export function renderNav(nav, activeView, onNavigate) {
+export function renderNav(nav, activeView, onNavigate, unread = 0) {
   const items = [
     [views.dashboard, 'Dashboard'],
+    [views.inbox, unread ? `Bandeja (${unread})` : 'Bandeja'],
     [views.calendar, 'Calendario'],
     [views.matchday, 'Jornada'],
     [views.standings1, 'Clasificación Primera'],

@@ -4,6 +4,7 @@ import { competitions } from '../../data/trophies.js';
 import { bindRng, createRngState, freshSeed } from '../core/rng.js';
 import { CURRENT_STATE_VERSION, sortStandings, standingsFromTeams, START_YEAR } from '../core/state.js';
 import { DEFAULT_RULES, roundsForTeams } from './rules.js';
+import { setSeasonObjective } from './board.js';
 import { setupTeam } from './clubs.js';
 import { createFreeCoachProfile } from './coaches.js';
 import { generateDoubleRoundRobin } from './scheduler.js';
@@ -31,6 +32,9 @@ export function createNewGame(seed = freshSeed(), options = {}) {
     rules,
     manager: { name: String(options.managerName || 'Mánager').trim().slice(0, 40) || 'Mánager' },
     clubsReviewed: options.clubsReviewed !== false,
+    inbox: [],
+    inboxCounter: 0,
+    board: null,
     calendarVersion: 4,
     season: 1,
     year: START_YEAR,
@@ -87,5 +91,6 @@ export function createNewGame(seed = freshSeed(), options = {}) {
 
   sortStandings(state.firstStandings);
   sortStandings(state.secondStandings);
+  setSeasonObjective(state);
   return state;
 }

@@ -30,7 +30,7 @@ const server = http.createServer((req, res) => {
   page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) errors.push(`[${m.type()}] ${m.text()}`); });
   page.on('pageerror', (e) => errors.push(`[pageerror] ${e.message}`));
   page.on('response', (r) => { if (r.status() >= 400) errors.push(`[http ${r.status()}] ${r.url()}`); });
-  page.on('dialog', async (d) => { alerts += 1; await d.accept(); });
+  page.on('dialog', async (d) => { alerts += 1; errors.push(`[diálogo del navegador] ${d.message()}`); await d.accept(); });
 
   const visitAllViews = async () => {
     const labels = await page.$$eval('#main-nav button', (b) => b.map((x) => x.textContent.trim()));

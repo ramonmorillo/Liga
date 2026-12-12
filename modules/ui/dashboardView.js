@@ -1,5 +1,6 @@
 import { getTeamById } from '../core/state.js';
 import { isTransferWindowOpen } from '../engine/transfers.js';
+import { boardCard } from './inboxView.js';
 
 export function dashboardView(state) {
   const userTeam = getTeamById(state, state.userTeamId);
@@ -14,6 +15,7 @@ export function dashboardView(state) {
       <button class="btn primary" data-action="simulate">Simular fecha</button>
       <button class="btn" data-action="auto-lineups">Restaurar alineaciones óptimas</button>
     </section>
+    ${boardCard(state)}
     <section class="card">
       <h2>Última semana simulada</h2>
       <p class="small">${latest ? `Semana ${latest.matchday} · Partido destacado: ${latest.bigMatch}` : 'Aún sin semanas simuladas.'}</p>

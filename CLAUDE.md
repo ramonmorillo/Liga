@@ -7,7 +7,7 @@ Juego de gestión de fútbol en el navegador: JavaScript puro con módulos ES, s
 Se publica como carpeta estática (GitHub Pages). Usuario final: un chico de 15 años que juega a Football Manager.
 Quien encarga el trabajo **no es programador**: explica las decisiones en lenguaje claro y no des nada por terminado sin haberlo comprobado.
 
-Estado actual: **Fase 0 terminada**; Fase 1 en curso (bloques 1A, 1B y 1C hechos). Hoja de ruta y tareas pendientes en `ROADMAP.md`. Rama de trabajo: `fm-evolution`.
+Estado actual: **Fases 0 y 1 terminadas** (1A–1D). Hoja de ruta y tareas pendientes en `ROADMAP.md`. Rama de trabajo: `fm-evolution`.
 
 ## Cómo ejecutar
 ```bash
@@ -21,7 +21,7 @@ node tests/ui-smoke.cjs 1   # OPCIONAL: abre el juego en Chromium, simula 1 temp
 
 ## Arquitectura
 ```
-index.html, styles.css, app.js     Entrada del navegador. app.js = estado de la app + enlace de botones (aún usa alert/confirm).
+index.html, styles.css, app.js     Entrada del navegador. app.js = estado de la app + pintado + botones globales (sin alert/confirm: usa ui/dialogs.js).
 data/                              Datos estáticos: clubs.js (clubes REALES, borrador 20+22 pendiente de revisión; solo nombre/colores), teams.js y secondDivision.js (ficticios = modo de pruebas; el motor y las pruebas los usan por defecto), names.js (nombres generados), trophies.js
 modules/core/                      Base sin dependencias del motor: rng.js, state.js (utilidades de estado/versión), save.js (guardado puro)
 modules/engine/                    Motor del juego. JS PURO, sin DOM, ejecutable en Node.
@@ -38,7 +38,7 @@ No hay ciclos de importación (comprobado al cerrar la Fase 0).
 | Orquestación de temporada | `season.js` (simulateMatchday, initializeSeasonStructures), `dateRunner.js` (qué se juega en cada fecha), `seasonClose.js` (cierre: ascensos/descensos, premios, palmarés, nueva temporada) |
 | Calendario y competiciones | `rules.js` (state.rules: ascensos, equipos de la Copa, jornadas de liga), `calendar.js`, `scheduler.js` (liga ida/vuelta), `league.js` (jugar fecha de liga, clasificación), `cups.js` (eliminatorias), `tournaments.js` (alta/inventario de torneos), `tournamentSpecs.js` (formatos y alias; la Copa es dinámica: `cupFormatFor`), `europe.js` (ligas extranjeras simuladas), `europeSlots.js`, `externalTeams.js` |
 | Partido | `match.js` (simulateMatch: cálculo estadístico, sin eventos aún), `matchRecord.js` (archivo de partidos), `lineups.js`, `positions.js`, `playerStatus.js` (lesiones, tendencia) |
-| Club | `archive.js` (al cerrar temporada pasa los partidos a tuplas cortas en `history.pastMatches`), `coaches.js`, `sponsorships.js`, `finance.js` (premios, libro de movimientos), `transfers.js` (mercado), `news.js`, `history.js`, `awards.js` |
+| Club | `board.js` (objetivos de la directiva y confianza del mánager), `inbox.js` (bandeja de mensajes), `archive.js` (al cerrar temporada pasa los partidos a tuplas cortas en `history.pastMatches`), `coaches.js`, `sponsorships.js`, `finance.js` (premios, libro de movimientos), `transfers.js` (mercado), `news.js`, `history.js`, `awards.js` |
 
 ### Flujo de una fecha
 `app.js` → `simulateMatchday(state)` (`season.js`) → `simulateDateByEvent` (`dateRunner.js`) → `playLeagueDate` (`league.js`) o `playTournamentEvent` (`cups.js`) → `simulateMatch` (`match.js`).
@@ -77,7 +77,7 @@ Las partidas de otra versión **se ignoran** (no hay migraciones). Clave de loca
 
 ## Convenciones
 - Idioma: interfaz, mensajes, commits y documentación en español. Identificadores de código en inglés/camelCase como ya está (`simulateMatchday`, `firstDivision`…); términos del dominio español donde ya existen (`Primera`, `Segunda`).
-- Las acciones del motor que el usuario dispara devuelven `{ ok, message, ... }`; la interfaz decide cómo mostrarlo (hoy `alert`, en la Fase 1 la bandeja de entrada).
+- Las acciones del motor que el usuario dispara devuelven `{ ok, message, ... }`; la interfaz decide cómo mostrarlo (la interfaz las muestra con `notify` (aviso + bandeja de entrada, `ui/dialogs.js`)).
 - Importes en `modules/`: rutas relativas con extensión `.js`. Un export solo si otro archivo lo usa.
 - Las vistas devuelven strings HTML a partir de `state`; no guardan nada en el DOM. Estado de interfaz (pestañas, selección) en `state.ui`/`state.selected*` (deuda: separarlo en la Fase 6).
 - Nada de números fijos de liga (16 equipos, 2 ascensos…): usa `state.rules` y `rules.js`. Para probar con otros tamaños: `createNewGame(seed, { firstDivisionTeams, secondDivisionTeams, rules, userTeamId, managerName, clubsReviewed })` y `tests/helpers.js` (`fillerClubs`).

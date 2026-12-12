@@ -123,3 +123,14 @@ th { color: var(--muted); font-size: 0.85rem; text-align: left; }
 .swatch { display: inline-block; width: 14px; height: 14px; border-radius: 50%; vertical-align: middle; box-sizing: border-box; }
 .form-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
 .form-row label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
+
+.toast { position: fixed; right: 16px; bottom: 16px; max-width: 420px; background: #1f6f43; color: #fff; padding: 10px 14px; border-radius: 8px; z-index: 50; box-shadow: 0 4px 14px rgba(0,0,0,.4); }
+.toast-error { background: #a12a2a; }
+.modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 60; }
+.modal { background: #1b2233; color: #fff; padding: 20px; border-radius: 10px; max-width: 420px; display: flex; flex-wrap: wrap; gap: 10px; }
+.modal p { flex-basis: 100%; margin: 0 0 6px; }
+.inbox { list-style: none; padding: 0; }
+.inbox-item { padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,.12); }
+.inbox-item.unread { border-left: 4px solid #f2b705; background: rgba(242,183,5,.08); }
+.bar { height: 10px; background: rgba(255,255,255,.15); border-radius: 5px; overflow: hidden; }
+.bar-fill { height: 100%; background: #3fb36b; }

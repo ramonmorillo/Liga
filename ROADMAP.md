@@ -8,7 +8,7 @@ Rama de trabajo: `fm-evolution`. Léete primero `CLAUDE.md`.
 | Fase | Estado |
 |---|---|
 | 0 — Base técnica | ✅ Hecha (esta sesión) |
-| 1 — Identidad y carrera | 🔄 En curso: 1A ✅ · 1B ✅ · 1C ✅ · 1D pendiente |
+| 1 — Identidad y carrera | 🔄 En curso: 1A ✅ · 1B ✅ · 1C ✅ · 1D ✅ (Fase 1 completa) |
 | 2 — Jugadores al estilo FM | ⏳ |
 | 3 — Tácticas y motor de partido | ⏳ |
 | 4 — Día a día | ⏳ |
@@ -68,7 +68,7 @@ Interfaz (Chromium real): 11 pantallas, 2 temporadas completas con el botón, **
 2. ✅ **Copa — DECIDIDO (por recomendación):** la juegan Primera y Segunda juntas (`state.rules.cupDivisions`), con cuadro de potencia de 2 y los equipos de mayor prestigio exentos de la 1.ª ronda cuando faltan equipos. No se incluyen categorías inferiores (no tenemos esos clubes).
 3. **Competiciones europeas.** ¿Mantener las inventadas actuales o usar nombres reales (Champions, Europa League)? Los nombres de competiciones también son marca; **[REC]** mantener inventadas y decirlo en la ayuda.
 4. **Clubes extranjeros.** ¿Siguen ficticios? (Ahora sí.)
-5. **Muerte súbita del mánager.** Si la confianza de la directiva llega a cero, ¿hay despido y fin de partida, o solo aviso y "oferta de otro club"?
+5. ⏳ **PROVISIONAL (sin respuesta; ver 1D):** hoy solo aviso, sin despido. **Muerte súbita del mánager.** Si la confianza de la directiva llega a cero, ¿hay despido y fin de partida, o solo aviso y "oferta de otro club"?
 6. **Dificultad.** ¿Un único nivel o selector (afecta presupuesto inicial, tolerancia de la directiva, IA de fichajes)?
 7. **Granularidad del tiempo.** Hoy 1 "fecha" = 1 evento. ¿Seguimos así hasta la Fase 6 o se prefiere ya calendario por días con semanas de entrenamiento? (Afecta a la Fase 4.)
 8. **Plantilla.** ¿Tamaño máximo (hoy 30) y mínimo (hoy 18) y reglas de extracomunitarios (hoy máx. 3) se mantienen? Son reglas inventadas del juego, no las reales.
@@ -108,11 +108,15 @@ Interfaz (Chromium real): 11 pantallas, 2 temporadas completas con el botón, **
 - **Comprobado:** `npm test` 41/41 (nuevo `tests/clubs.test.js`: 20+22 únicos, 2 colores hex, sin imágenes, correlación fuerza/presupuesto–prestigio > 0.9 y Primera > Segunda, partida con cada uno de los 42 clubes como club del jugador, 6 de ellos con temporada completa); ESLint limpio; `ui-smoke` 2 temporadas, 0 errores (elige un club de Segunda y un nombre con `<b>`: se escapa bien); capturas de pantalla de la pantalla nueva y de Ayuda revisadas.
 - Limitación conocida: `Nueva partida` sigue usando `confirm()` (se elimina en 1D). La vista Equipos mantiene «Controlar este equipo» (cambiar de club a mitad de partida); decidir en 1D si se mantiene.
 
-**1D — Directiva y bandeja de entrada**
-- [ ] `state.inbox` (mensajes: noticias, ofertas, avisos) con tipo, fecha, leído/no leído y acción asociada.
-- [ ] Sustituir **todos** los `alert()/confirm()` (13) por bandeja/modales propios. (Prueba: ningún `alert(`/`confirm(` en `app.js` ni `ui/`; el humo de interfaz no recibe diálogos del navegador.)
-- [ ] Objetivos de la directiva al inicio de temporada según prestigio/presupuesto (liga, copa) y **confianza del mánager** 0–100 que se actualiza tras cada fecha. (Prueba: la confianza sube/baja de forma monótona con resultados; objetivos coherentes con prestigio — p. ej. club de mayor prestigio no recibe objetivo "evitar descenso".) Consecuencia del despido según Pregunta 5.
-- [ ] Partir `app.js` en `ui/actions.js` + entrada mínima.
+**1D — Directiva y bandeja de entrada ✅ HECHO (con una decisión provisional: pregunta 5)**
+- [x] `engine/inbox.js` + `state.inbox` (máx. 100 mensajes: tipo, título, texto, leído, acción opcional con botón a una pantalla). Ids con contador propio (no tocan la semilla). Vista **Bandeja** con contador de no leídos en el menú.
+- [x] **Cero `alert()`/`confirm()`** (eran 13): avisos propios (`ui/dialogs.js`: `toast`, `notify` que además guarda en la bandeja, y `confirmDialog` con ventana propia). Prueba que vigila app.js y `ui/`; el humo de interfaz falla si el navegador recibe algún diálogo (0 en la última pasada).
+- [x] `engine/board.js`: objetivo de la directiva al empezar cada temporada según el **prestigio del club dentro de su división** (Primera: ganar la liga / top 6 / mitad superior / permanencia con margen / evitar descenso; Segunda: ascender / entre los 8 primeros / mitad de tabla) y **confianza 0–100** (inicial 60). Tras cada fecha: victoria +2, empate 0, derrota −2, y ±1 según vaya o no por encima del puesto exigido (desde 4 partidos). Al cerrar la temporada: cumplido +12; no cumplido −(8 + 2×puestos de diferencia, máx. 25). Avisos en la bandeja a < 30, < 12 y 0. Panel «Directiva» en el Dashboard. Los números (+2, −2, 60, 30/12…) son **mi propuesta**, ajustables; no están calibrados con partidas reales.
+- **Decisión PROVISIONAL (pregunta 5, sin respuesta del jugador):** con confianza 0 **no hay despido ni fin de partida**: solo mensaje de la directiva. Elegí lo menos destructivo y fácil de ampliar; si se prefiere despido u «oferta de otro club», se añade en `board.js` (`WARNINGS`).
+- [x] `app.js` partido: entrada de 79 líneas + `ui/actions.js` (acciones de pantallas), `ui/setup.js` (nueva partida), `ui/dialogs.js`, `ui/inboxView.js`.
+- Pendiente consciente: el objetivo de **Copa** no se ha implementado (solo liga); y los mensajes de fichajes de la IA hacia el club del jugador aún no llegan a la bandeja (siguen en noticias). Candidatos a la Fase 5.
+- `STATE_VERSION` 16 y clave `liga-manager-fm-save-v16` (el estado gana `inbox`, `inboxCounter`, `board`).
+- **Comprobado:** `npm test` 46/46 (nuevo `tests/board.test.js`: objetivos monótonos con el prestigio y coherentes en ambas divisiones, confianza monótona y acotada, 2 temporadas con cierre de objetivo, bandeja acotada, ausencia de alert/confirm); ESLint limpio; `ui-smoke` 2 temporadas, 0 errores y 0 diálogos; flujo real en Chromium: «dar carta de libertad» → ventana de confirmación propia → aviso + mensaje en la bandeja (capturas revisadas).
 
 ### Fase 2 — Jugadores al estilo FM
 *Decisión técnica [REC]: mantener `overall` como **valor derivado y cacheado** de los atributos y la posición, en vez de borrarlo. `overall` lo usan alineaciones, partido, fichajes, premios y vistas; así se migra por etapas sin reescribir todo a la vez.*

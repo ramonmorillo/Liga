@@ -8,6 +8,7 @@ import { addNews, registerMatchdaySummary } from './news.js';
 import { tickInjuries } from './playerStatus.js';
 import { ensureCompetitionsResolvedBeforeClosure, finalizeSeason, repairStuckSeasonTransition } from './seasonClose.js';
 import { ensureSponsorshipState, generateSponsorshipOffers, payRecurringSponsorships } from './sponsorships.js';
+import { updateBoard } from './board.js';
 import { ensureSeasonSetup } from './tournaments.js';
 import { runAiTransferWindow } from './transfers.js';
 
@@ -31,6 +32,7 @@ export function simulateMatchday(state) {
   if (activeEvent) simulateDateByEvent(state, activeEvent, allReports);
 
   const matchdaySummary = registerMatchdaySummary(state, allReports);
+  updateBoard(state);
 
   if (!state.winterWindowOpened && state.currentMatchday >= Math.ceil(state.maxMatchday / 2)) {
     state.transferWindow = 'winter';
