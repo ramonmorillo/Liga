@@ -1,4 +1,3 @@
-
 export const views = {
   dashboard: 'dashboard',
   calendar: 'calendar',
@@ -16,27 +15,45 @@ export const views = {
   endSeason: 'endSeason',
   help: 'help',
   inbox: 'inbox',
+  more: 'more',
   live: 'live',
 };
 
-export function renderNav(nav, activeView, onNavigate, unread = 0) {
-  const items = [
-    [views.dashboard, 'Dashboard'],
-    [views.inbox, unread ? `Bandeja (${unread})` : 'Bandeja'],
-    [views.calendar, 'Calendario'],
-    [views.matchday, 'Jornada'],
-    [views.standings1, 'Clasificación Primera'],
-    [views.standings2, 'Clasificación Segunda'],
-    [views.cupNational, 'Copa Nacional'],
-    [views.international, 'Comp. Internacionales'],
-    [views.honours, 'Palmarés'],
-    [views.teams, 'Equipos'],
-    [views.market, 'Mercado'],
-    [views.history, 'Historia'],
-    [views.endSeason, 'Fin de temporada'],
-    [views.help, 'Ayuda'],
-  ];
+// Menú principal: pocas secciones grandes. Cada una agrupa varias pantallas.
+const SECTIONS = [
+  { key: 'home', ico: '🏠', label: 'Inicio', go: views.dashboard, views: [views.dashboard] },
+  { key: 'club', ico: '🛡️', label: 'Mi club', go: views.teamDetail, own: true, views: [views.teamDetail] },
+  { key: 'matches', ico: '⚽', label: 'Partidos', go: views.matchday, views: [views.matchday, views.calendar, views.matchDetail, views.live] },
+  { key: 'competitions', ico: '🏆', label: 'Competiciones', go: views.standings1, views: [views.standings1, views.standings2, views.cupNational, views.international, views.teams] },
+  { key: 'market', ico: '💶', label: 'Mercado', go: views.market, views: [views.market] },
+  { key: 'inbox', ico: '✉️', label: 'Bandeja', go: views.inbox, views: [views.inbox] },
+  { key: 'more', ico: '☰', label: 'Más', go: views.more, views: [views.more, views.history, views.honours, views.endSeason, views.help] },
+];
 
-  nav.innerHTML = items.map(([key, label]) => `<button class="btn ${key === activeView ? 'primary' : ''}" data-view="${key}">${label}</button>`).join('');
-  nav.querySelectorAll('[data-view]').forEach((btn) => btn.addEventListener('click', () => onNavigate(btn.dataset.view)));
+// Pestañas secundarias dentro de cada sección.
+const SUBTABS = {
+  matches: [[views.matchday, 'Jornada'], [views.calendar, 'Calendario']],
+  competitions: [[views.standings1, 'Primera'], [views.standings2, 'Segunda'], [views.cupNational, 'Copa'], [views.international, 'Internacional'], [views.teams, 'Todos los equipos']],
+  more: [[views.more, 'Menú'], [views.history, 'Historia'], [views.honours, 'Palmarés'], [views.endSeason, 'Fin de temporada'], [views.help, 'Ayuda']],
+};
+
+export function sectionOf(app) {
+  const own = app.state.selectedTeamId === app.state.userTeamId;
+  if (app.view === views.teamDetail && !own) return 'competitions';
+  return SECTIONS.find((s) => s.views.includes(app.view))?.key || 'home';
+}
+
+export function renderNav(nav, app, onNavigate, unread = 0) {
+  const active = sectionOf(app);
+  nav.innerHTML = SECTIONS.map((s) => `<button class="nav-item ${s.key === active ? 'active' : ''}" data-view="${s.go}" ${s.own ? 'data-own="1"' : ''}>
+    <span class="ico">${s.ico}</span><span>${s.label}</span>${s.key === 'inbox' && unread ? `<span class="badge">${unread}</span>` : ''}</button>`).join('');
+  nav.querySelectorAll('[data-view]').forEach((btn) => btn.addEventListener('click', () => onNavigate(btn.dataset.view, Boolean(btn.dataset.own))));
+}
+
+/** Pestañas secundarias (HTML) de la sección activa; cadena vacía si la sección no tiene. */
+export function subTabs(app) {
+  const key = sectionOf(app);
+  const tabs = SUBTABS[key];
+  if (!tabs) return '';
+  return `<div class="subtabs">${tabs.map(([view, label]) => `<button class="subtab ${view === app.view ? 'active' : ''}" data-go="${view}">${label}</button>`).join('')}</div>`;
 }

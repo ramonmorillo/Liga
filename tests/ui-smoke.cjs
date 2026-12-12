@@ -37,16 +37,23 @@ const server = http.createServer((req, res) => {
     for (const label of labels) {
       await page.click(`#main-nav button:has-text("${label}")`);
       if ((await page.textContent('#view-root')).trim().length < 20) errors.push(`[vista vacía] ${label}`);
+      // Pestañas secundarias de la sección (Jornada/Calendario, Primera/Segunda/Copa…).
+      const subs = await page.$$eval('.subtab', (b) => b.map((x) => x.textContent.trim()));
+      for (const sub of subs) {
+        await page.click(`.subtab:has-text("${sub}")`);
+        if ((await page.textContent('#view-root')).trim().length < 20) errors.push(`[vista vacía] ${label} › ${sub}`);
+      }
     }
     return labels.length;
   };
 
   await page.goto(url);
-  await page.waitForSelector('#view-root *');
-  // Pantalla de nueva partida: clubes reales (borrador), un club de Segunda, nombre de mánager.
-  await page.waitForSelector('[data-action="start-game"]');
-  await page.selectOption('#ng-division', '2');
-  await page.check('input[name="club"][value="d2-3"]');
+    // Pantalla de inicio → selección de club (un club de Segunda) → nombre de mánager → empezar.
+  await page.waitForSelector('[data-action="title-new"]');
+  await page.click('[data-action="title-new"]');
+  await page.waitForSelector('.club-card');
+  await page.click('[data-division="2"]');
+  await page.click('.club-card[data-club="d2-3"]');
   await page.fill('#ng-manager', 'Prueba <b>');
   await page.click('[data-action="start-game"]');
   await page.waitForSelector('#main-nav button');
