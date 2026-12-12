@@ -2,6 +2,7 @@ import { allTeams, getTeamById } from './modules/core/state.js';
 import { dismissCoach, hireCoach } from './modules/engine/coaches.js';
 import { autoPickLineup, swapLineupPlayer } from './modules/engine/lineups.js';
 import { createNewGame } from './modules/engine/newGame.js';
+import { clubSets, defaultSetup, newGameView } from './modules/ui/newGameView.js';
 import { initializeSeasonStructures, simulateMatchday } from './modules/engine/season.js';
 import { acceptSponsorOffer, rejectSponsorOffer } from './modules/engine/sponsorships.js';
 import { createTransferOffer, releasePlayer, resolveTransferOffer } from './modules/engine/transfers.js';
@@ -12,9 +13,11 @@ import { clearGame, ensureGame, exportGame, importGame, saveGame } from './modul
 const app = {
   view: views.dashboard,
   state: ensureGame(),
+  setup: null, // pantalla de nueva partida (no se guarda)
 };
 
-initializeSeasonStructures(app.state);
+if (app.state) initializeSeasonStructures(app.state);
+else app.setup = defaultSetup();
 
 const root = document.getElementById('view-root');
 const nav = document.getElementById('main-nav');
@@ -22,11 +25,71 @@ const seasonLabel = document.getElementById('season-label');
 const matchdayLabel = document.getElementById('matchday-label');
 const statusLabel = document.getElementById('status-label');
 const saveWarning = document.getElementById('save-warning');
+const reviewBanner = document.getElementById('review-banner');
+
+function repaintSetup() {
+  seasonLabel.textContent = 'Nueva partida';
+  matchdayLabel.textContent = '';
+  statusLabel.textContent = '';
+  nav.innerHTML = '';
+  reviewBanner.hidden = true;
+  root.innerHTML = newGameView(app.setup, Boolean(app.state));
+  bindSetupActions();
+}
+
+function readSetupFields() {
+  const setup = app.setup;
+  setup.manager = document.getElementById('ng-manager').value;
+  setup.seed = document.getElementById('ng-seed').value;
+  setup.clubId = root.querySelector('input[name="club"]:checked')?.value || setup.clubId;
+}
+
+function bindSetupActions() {
+  document.getElementById('ng-set').addEventListener('change', (event) => {
+    readSetupFields();
+    app.setup.set = event.target.value;
+    app.setup.clubId = `d${app.setup.division}-1`;
+    repaint();
+  });
+  document.getElementById('ng-division').addEventListener('change', (event) => {
+    readSetupFields();
+    app.setup.division = Number(event.target.value);
+    app.setup.clubId = `d${app.setup.division}-1`;
+    repaint();
+  });
+  root.querySelector('[data-action="cancel-new-game"]')?.addEventListener('click', () => {
+    app.setup = null;
+    repaint();
+  });
+  root.querySelector('[data-action="start-game"]').addEventListener('click', () => {
+    readSetupFields();
+    const set = clubSets()[app.setup.set];
+    const seedText = app.setup.seed.trim();
+    const seed = seedText === '' ? undefined : (Number.isFinite(Number(seedText)) ? Number(seedText) : [...seedText].reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) >>> 0, 7));
+    clearGame();
+    app.state = createNewGame(seed, {
+      firstDivisionTeams: set.d1,
+      secondDivisionTeams: set.d2,
+      userTeamId: app.setup.clubId,
+      managerName: app.setup.manager,
+      clubsReviewed: set.reviewed,
+    });
+    initializeSeasonStructures(app.state);
+    app.setup = null;
+    app.view = views.dashboard;
+    repaint();
+  });
+}
 
 function repaint() {
+  if (app.setup) {
+    repaintSetup();
+    return;
+  }
+  reviewBanner.hidden = app.state.clubsReviewed !== false;
   seasonLabel.textContent = `Temporada ${app.state.season} · Año ${app.state.year}`;
   matchdayLabel.textContent = `Fecha ${app.state.currentMatchday}/${app.state.maxMatchday}`;
-  statusLabel.textContent = `Mercado: ${app.state.transferWindow}`;
+  statusLabel.textContent = `Mánager: ${app.state.manager?.name || '—'} · Mercado: ${app.state.transferWindow}`;
 
   renderNav(nav, app.view, (view) => {
     app.view = view;
@@ -78,6 +141,11 @@ function bindViewActions() {
       app.view = views.calendar;
       repaint();
     });
+  });
+
+  root.querySelector('[data-action="review-clubs"]')?.addEventListener('click', () => {
+    app.state.clubsReviewed = true;
+    repaint();
   });
 
   root.querySelector('[data-action="set-user-team"]')?.addEventListener('click', (event) => {
@@ -227,20 +295,18 @@ function bindViewActions() {
 }
 
 document.getElementById('btn-new-game').addEventListener('click', () => {
-  if (!confirm('¿Seguro que quieres reiniciar la partida?')) return;
-  clearGame();
-  app.state = createNewGame();
-  initializeSeasonStructures(app.state);
-  app.view = views.dashboard;
+  if (app.state && !confirm('¿Seguro que quieres empezar otra partida? La actual se perderá al elegir club.')) return;
+  app.setup = defaultSetup();
   repaint();
 });
 
-document.getElementById('btn-export').addEventListener('click', () => exportGame(app.state));
+document.getElementById('btn-export').addEventListener('click', () => { if (app.state) exportGame(app.state); });
 document.getElementById('import-file').addEventListener('change', async (event) => {
   const file = event.target.files[0];
   if (!file) return;
   try {
     app.state = await importGame(file);
+    app.setup = null;
     initializeSeasonStructures(app.state);
     if (app.view === 'market') app.view = views.teams;
     alert('Partida importada correctamente');

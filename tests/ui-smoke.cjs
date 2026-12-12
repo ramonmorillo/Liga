@@ -43,6 +43,14 @@ const server = http.createServer((req, res) => {
 
   await page.goto(url);
   await page.waitForSelector('#view-root *');
+  // Pantalla de nueva partida: clubes reales (borrador), un club de Segunda, nombre de mánager.
+  await page.waitForSelector('[data-action="start-game"]');
+  await page.selectOption('#ng-division', '2');
+  await page.check('input[name="club"][value="d2-3"]');
+  await page.fill('#ng-manager', 'Prueba <b>');
+  await page.click('[data-action="start-game"]');
+  await page.waitForSelector('#main-nav button');
+  if (await page.isHidden('#review-banner')) errors.push('[falta aviso] LISTA PENDIENTE DE REVISIÓN no visible');
   const views = await visitAllViews();
   const startSeason = await page.textContent('#season-label');
   let clicks = 0;

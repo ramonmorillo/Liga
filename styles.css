@@ -117,3 +117,9 @@ th { color: var(--muted); font-size: 0.85rem; text-align: left; }
 
 .save-warning { margin: 0 0 12px; padding: 10px 14px; border-radius: 8px; background: #7c2d12; color: #fff7ed; border: 1px solid #fb923c; }
 .save-warning[hidden] { display: none; }
+
+.review-banner { background: #fff3cd; color: #5c4400; border: 1px solid #e0b100; padding: 8px 12px; border-radius: 6px; margin-bottom: 10px; font-weight: 600; }
+.review-note { color: #8a5a00; font-weight: 600; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 50%; vertical-align: middle; box-sizing: border-box; }
+.form-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+.form-row label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }

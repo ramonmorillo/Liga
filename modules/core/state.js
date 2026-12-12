@@ -1,4 +1,4 @@
-export const CURRENT_STATE_VERSION = 14;
+export const CURRENT_STATE_VERSION = 15;
 
 export const START_YEAR = 2026;
 

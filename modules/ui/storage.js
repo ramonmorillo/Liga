@@ -1,7 +1,6 @@
 // Guardado en el navegador: localStorage y exportar/importar JSON.
 import { SAVE_KEY, deserializeState, serializeState } from '../core/save.js';
 import { stripMatchDetail } from '../engine/archive.js';
-import { createNewGame } from '../engine/newGame.js';
 
 /**
  * Guarda en localStorage sin lanzar excepciones. Devuelve { ok, emergency, error }.
@@ -32,7 +31,7 @@ export function clearGame() {
 }
 
 export function ensureGame() {
-  return loadGame() || createNewGame();
+  return loadGame();
 }
 
 export function exportGame(state) {

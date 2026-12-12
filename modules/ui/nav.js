@@ -13,6 +13,7 @@ export const views = {
   honours: 'honours',
   history: 'history',
   endSeason: 'endSeason',
+  help: 'help',
 };
 
 export function renderNav(nav, activeView, onNavigate) {
@@ -28,6 +29,7 @@ export function renderNav(nav, activeView, onNavigate) {
     [views.teams, 'Equipos'],
     [views.history, 'Historia'],
     [views.endSeason, 'Fin de temporada'],
+    [views.help, 'Ayuda'],
   ];
 
   nav.innerHTML = items.map(([key, label]) => `<button class="btn ${key === activeView ? 'primary' : ''}" data-view="${key}">${label}</button>`).join('');

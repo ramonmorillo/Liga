@@ -7,7 +7,7 @@ Juego de gestión de fútbol en el navegador: JavaScript puro con módulos ES, s
 Se publica como carpeta estática (GitHub Pages). Usuario final: un chico de 15 años que juega a Football Manager.
 Quien encarga el trabajo **no es programador**: explica las decisiones en lenguaje claro y no des nada por terminado sin haberlo comprobado.
 
-Estado actual: **Fase 0 terminada**; Fase 1 en curso (bloques 1A y 1B hechos). Hoja de ruta y tareas pendientes en `ROADMAP.md`. Rama de trabajo: `fm-evolution`.
+Estado actual: **Fase 0 terminada**; Fase 1 en curso (bloques 1A, 1B y 1C hechos). Hoja de ruta y tareas pendientes en `ROADMAP.md`. Rama de trabajo: `fm-evolution`.
 
 ## Cómo ejecutar
 ```bash
@@ -22,7 +22,7 @@ node tests/ui-smoke.cjs 1   # OPCIONAL: abre el juego en Chromium, simula 1 temp
 ## Arquitectura
 ```
 index.html, styles.css, app.js     Entrada del navegador. app.js = estado de la app + enlace de botones (aún usa alert/confirm).
-data/                              Datos estáticos: teams.js (Primera), secondDivision.js, names.js (nombres generados), trophies.js
+data/                              Datos estáticos: clubs.js (clubes REALES, borrador 20+22 pendiente de revisión; solo nombre/colores), teams.js y secondDivision.js (ficticios = modo de pruebas; el motor y las pruebas los usan por defecto), names.js (nombres generados), trophies.js
 modules/core/                      Base sin dependencias del motor: rng.js, state.js (utilidades de estado/versión), save.js (guardado puro)
 modules/engine/                    Motor del juego. JS PURO, sin DOM, ejecutable en Node.
 modules/ui/                        Todo lo que toca el navegador: vistas (HTML en strings), renderers, storage.js (localStorage, descargas)
@@ -80,7 +80,7 @@ Las partidas de otra versión **se ignoran** (no hay migraciones). Clave de loca
 - Las acciones del motor que el usuario dispara devuelven `{ ok, message, ... }`; la interfaz decide cómo mostrarlo (hoy `alert`, en la Fase 1 la bandeja de entrada).
 - Importes en `modules/`: rutas relativas con extensión `.js`. Un export solo si otro archivo lo usa.
 - Las vistas devuelven strings HTML a partir de `state`; no guardan nada en el DOM. Estado de interfaz (pestañas, selección) en `state.ui`/`state.selected*` (deuda: separarlo en la Fase 6).
-- Nada de números fijos de liga (16 equipos, 2 ascensos…): usa `state.rules` y `rules.js`. Para probar con otros tamaños: `createNewGame(seed, { firstDivisionTeams, secondDivisionTeams, rules })` y `tests/helpers.js` (`fillerClubs`).
+- Nada de números fijos de liga (16 equipos, 2 ascensos…): usa `state.rules` y `rules.js`. Para probar con otros tamaños: `createNewGame(seed, { firstDivisionTeams, secondDivisionTeams, rules, userTeamId, managerName, clubsReviewed })` y `tests/helpers.js` (`fillerClubs`).
 - Datos de clubes: `{ name, style, profile, prestige, budget, strength, colors:[c1,c2] }`. Prestigio/presupuesto/fuerza reales son **estimaciones ajustables**, no datos oficiales.
 
 ## Antes de dar algo por terminado

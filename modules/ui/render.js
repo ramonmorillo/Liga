@@ -1,4 +1,5 @@
 import { cupNationalView, honoursView, internationalCompetitionsView } from './competitionViews.js';
+import { helpView } from './helpView.js';
 import { dashboardView } from './dashboardView.js';
 import { calendarView, matchdayView, matchDetailView } from './matchViews.js';
 import { views } from './nav.js';
@@ -22,6 +23,7 @@ export function render(root, app) {
     [views.honours]: honoursView(app.state),
     [views.history]: historyView(app.state),
     [views.endSeason]: endSeasonView(app.state),
+    [views.help]: helpView(app.state),
   };
 
   root.innerHTML = viewMap[app.view] || viewMap.dashboard;

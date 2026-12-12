@@ -4,7 +4,7 @@ import { bindRng } from './rng.js';
 import { validateState } from './state.js';
 
 /** Clave de localStorage. Cambia junto con CURRENT_STATE_VERSION: las partidas antiguas se ignoran. */
-export const SAVE_KEY = 'liga-manager-fm-save-v14';
+export const SAVE_KEY = 'liga-manager-fm-save-v15';
 
 export function serializeState(state, { pretty = false } = {}) {
   return pretty ? JSON.stringify(state, null, 2) : JSON.stringify(state);

@@ -55,6 +55,7 @@ export function setupTeam(raw, idx, division) {
     id,
     division,
     name: raw.name,
+    shortName: raw.shortName || raw.name.slice(0, 3).toUpperCase(),
     colors: raw.colors,
     style: raw.style,
     profile: raw.profile || 'modesto',

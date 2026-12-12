@@ -8,7 +8,7 @@ Rama de trabajo: `fm-evolution`. Léete primero `CLAUDE.md`.
 | Fase | Estado |
 |---|---|
 | 0 — Base técnica | ✅ Hecha (esta sesión) |
-| 1 — Identidad y carrera | 🔄 En curso: 1A ✅ · 1B ✅ · 1C, 1D pendientes |
+| 1 — Identidad y carrera | 🔄 En curso: 1A ✅ · 1B ✅ · 1C ✅ · 1D pendiente |
 | 2 — Jugadores al estilo FM | ⏳ |
 | 3 — Tácticas y motor de partido | ⏳ |
 | 4 — Día a día | ⏳ |
@@ -96,16 +96,17 @@ Interfaz (Chromium real): 11 pantallas, 2 temporadas completas con el botón, **
 - [x] Pruebas `tests/leagues.test.js` (8): 20/22 equipos durante 3 temporadas con todas las jornadas jugadas (380 y 462 partidos), tamaños constantes, 3 ascensos/descensos intercambiados bien, formato y reparto de la Copa; y que la prueba falla si el calendario se calcula solo con Primera (comprobado saboteándolo).
 - **Evidencia de no regresión** [DATO]: con las reglas antiguas (`promotions: 2`, Copa solo de Primera) y los clubes actuales, el hash del estado tras 2 temporadas + 20 fechas (semilla 42, sin `rules`/`version`) es **idéntico** al de antes del cambio (`7e815f064892a588`).
 - **Descubierto y arreglado en este bloque (ampliación de 1A):** con **42 clubes** el guardado de 10 temporadas pesaba 4,79 M caracteres (cuota ≈ 5,2 M). Ahora: partidos de temporadas cerradas como **tuplas cortas** en `history.pastMatches[temporada]` (fuera de `matchArchive`), `matchdaySummaries` limitado a 12 (solo se lee el último) y reintento de emergencia que vacía el detalle de la temporada en curso sin borrar los partidos. Resultado: **2,88 M a 10 temporadas con 42 clubes** (1,24 M en la 1.ª; ≈ +0,17 M/temporada; **extrapolación [INTERP]: ~4,5 M a 20 temporadas**, al límite). Prueba `savesize.test.js` con 20/22 equipos. **Vigilar en la Fase 2** (atributos por jugador).
-- `STATE_VERSION` 14 y clave `liga-manager-fm-save-v14` (el estado gana `rules` e `history.pastMatches`).
+- `STATE_VERSION` 14 y clave `liga-manager-fm-save-v14` (en 1C pasa a 15 / v15; el estado gana `rules` e `history.pastMatches`).
 - Limitaciones conocidas: las categorías inferiores no existen; las eliminatorias de la Copa a partido único se deciden en prórroga/penaltis como antes; el calendario sigue siendo "1 evento por fecha" (la Copa no coincide con jornadas de liga).
 
-**1C — Clubes reales y nueva partida**
-- [ ] `data/clubs.js`: 20 clubes de Primera y 22 de Segunda con `name`, `shortName`, `colors:[c1,c2]`, `prestige`, `budget`, `strength` (estimaciones ajustables, marcadas como tales). Sin escudos ni imágenes.
-- [ ] Aviso visible **"LISTA PENDIENTE DE REVISIÓN"** en pantalla mientras `state.clubsReviewed` sea falso; botón/constante para que el jugador la valide. **Incertidumbre [DATO]:** mi conocimiento de la composición exacta de las ligas de la temporada que se quiera simular puede no estar al día; la lista es un borrador que el jugador debe contrastar.
-- [ ] Aviso legal breve en la pantalla de ayuda: juego no oficial y no afiliado; nombres de clubes usados solo como referencia. **[REC]** (los nombres de club son marcas; es un riesgo bajo pero evitable).
-- [ ] Pantalla de nueva partida: elegir club (filtro por división, ver prestigio/presupuesto/fuerza) y nombre del mánager; opcional: semilla.
-- [ ] `userTeamId` ya no es `firstDivision[0]` (L1). Mantener `data/teams.js` y `secondDivision.js` (ficticios) como modo de pruebas hasta que 1C esté validado; retirarlos después.
-- (Aceptación: prueba que crea partida con cada uno de los 42 clubes y simula 1 temporada sin error; nombres únicos; todos con 2 colores hex válidos; ningún archivo de imagen en el repo; fuerza media por club ordenada coherentemente con el prestigio.)
+**1C — Clubes reales y nueva partida ✅ HECHO (con la lista de clubes pendiente de revisión por el jugador)**
+- [x] `data/clubs.js`: 20 de Primera y 22 de Segunda (borrador temporada 2025-26) con `name`, `shortName`, `colors`, `prestige`, `budget`, `strength`, `style`, `profile`. Sin escudos ni imágenes (prueba que recorre el repo). Escala calibrada con los ficticios (Primera fuerza 59–79; Segunda 50–58) para no alterar el comportamiento del motor.
+- [x] Aviso **"LISTA PENDIENTE DE REVISIÓN"** (banner amarillo en toda la app mientras `state.clubsReviewed === false`) y botón «Marcar la lista como revisada» en la vista **Ayuda**. **[DATO/incertidumbre]** La composición de las ligas está escrita de memoria: puede no coincidir con la temporada que se quiera simular. Prestigio, presupuesto, fuerza, estilo, perfil y colores son **estimaciones mías**, no oficiales. Nota concreta: «Real Sociedad B» es un filial; en la realidad no podría ascender a Primera, aquí sí (el jugador decide si lo sustituye).
+- [x] Vista **Ayuda** con aviso legal (juego no oficial ni afiliado; nombres solo como referencia; jugadores inventados).
+- [x] Pantalla de **nueva partida** (se muestra al primer arranque y con «Nueva partida»): nombre de mánager, clubes reales (borrador) o ficticios (modo de pruebas), división, elegir club viendo prestigio/presupuesto/fuerza, semilla opcional (texto no numérico → se convierte en número reproducible).
+- [x] `createNewGame(seed, { userTeamId, managerName, clubsReviewed, ... })` (L1 resuelto: ya no es siempre `firstDivision[0]`). `state.manager.name`, `state.clubsReviewed`. `STATE_VERSION` 15 y clave `liga-manager-fm-save-v15`. Los datos ficticios se quedan como modo de pruebas (las pruebas del motor los usan por defecto) — decisión: no retirarlos hasta que el jugador valide la lista real.
+- **Comprobado:** `npm test` 41/41 (nuevo `tests/clubs.test.js`: 20+22 únicos, 2 colores hex, sin imágenes, correlación fuerza/presupuesto–prestigio > 0.9 y Primera > Segunda, partida con cada uno de los 42 clubes como club del jugador, 6 de ellos con temporada completa); ESLint limpio; `ui-smoke` 2 temporadas, 0 errores (elige un club de Segunda y un nombre con `<b>`: se escapa bien); capturas de pantalla de la pantalla nueva y de Ayuda revisadas.
+- Limitación conocida: `Nueva partida` sigue usando `confirm()` (se elimina en 1D). La vista Equipos mantiene «Controlar este equipo» (cambiar de club a mitad de partida); decidir en 1D si se mantiene.
 
 **1D — Directiva y bandeja de entrada**
 - [ ] `state.inbox` (mensajes: noticias, ofertas, avisos) con tipo, fecha, leído/no leído y acción asociada.
