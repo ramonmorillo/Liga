@@ -1,6 +1,7 @@
-import { createNewGame, migrateState } from './state.js';
+import { createNewGame, validateState } from './state.js';
+import { bindRng } from './core/rng.js';
 
-const KEY = 'liga-simulator-v4-save';
+const KEY = 'liga-manager-fm-save-v13';
 
 export function saveGame(state) {
   localStorage.setItem(KEY, JSON.stringify(state));
@@ -11,7 +12,8 @@ export function loadGame() {
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw);
-    return migrateState(parsed);
+    const valid = validateState(parsed);
+    return valid ? bindRng(valid) : null;
   } catch {
     return null;
   }
@@ -42,11 +44,11 @@ export function importGame(file) {
     reader.onload = () => {
       try {
         const imported = JSON.parse(reader.result);
-        const migrated = migrateState(imported);
-        if (!migrated) throw new Error('Partida incompatible');
-        resolve(migrated);
+        const valid = validateState(imported);
+        if (!valid) throw new Error('Partida incompatible');
+        resolve(bindRng(valid));
       } catch {
-        reject(new Error('JSON inválido o incompatible con v6'));
+        reject(new Error('JSON inválido o de otra versión del juego'));
       }
     };
     reader.onerror = () => reject(new Error('No se pudo leer el archivo'));

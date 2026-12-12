@@ -4,16 +4,14 @@ import { namePools, euNationalities, nonEuNationalities } from '../data/names.js
 import { competitions } from '../data/trophies.js';
 import { generateDoubleRoundRobin } from './scheduler.js';
 import { autoPickLineup, ensureLineupSlots } from './lineups.js';
-import { normalizeExternalLeagueData } from './europe.js';
 import { ensurePlayerStatus, computePlayerStatus } from './playerStatus.js';
-import { createSpecificPosition, ensureSpecificPosition } from './positions.js';
+import { createSpecificPosition } from './positions.js';
+import { randInt as rand, pick, random, uid, createRngState, bindRng, freshSeed } from './core/rng.js';
 
-export const CURRENT_STATE_VERSION = 12;
+export const CURRENT_STATE_VERSION = 13;
 const START_YEAR = 2026;
 
 const squadShape = [...Array(3).fill('POR'), ...Array(8).fill('DEF'), ...Array(8).fill('MED'), ...Array(5).fill('DEL')];
-const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
-const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
 const moodScale = ['eufórica', 'contenta', 'expectante', 'inquieta', 'enfadada', 'muy enfadada'];
 const coachStyles = ['posesión ofensiva', 'bloque medio', 'pressing intenso', 'transiciones rápidas', 'defensa táctica'];
@@ -25,7 +23,7 @@ function splitClubName(name) {
 }
 
 function coachId() {
-  return `coach-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+  return uid('coach');
 }
 
 export function createCoachProfile() {
@@ -95,7 +93,7 @@ function createSponsorshipState() {
 }
 
 function createPlayer(teamId, idx, position, base, nonEuRemaining, age = rand(17, 35), currentYear = START_YEAR) {
-  const isNonEu = nonEuRemaining > 0 && Math.random() < 0.14;
+  const isNonEu = nonEuRemaining > 0 && random() < 0.14;
   const nationality = isNonEu ? pick(nonEuNationalities) : pick(euNationalities);
   const pools = namePools[nationality] || namePools.España;
   const overall = Math.max(47, Math.min(92, Math.round(base + rand(-8, 8))));
@@ -103,14 +101,15 @@ function createPlayer(teamId, idx, position, base, nonEuRemaining, age = rand(17
   const value = Math.max(250000, Math.round(overall * overall * 13500 + rand(-220000, 220000)));
   const clause = Math.round(value * rand(3, 9));
 
+  const id = uid(`${teamId}-p`);
   return {
-    id: `${teamId}-p-${Date.now().toString(36)}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+    id,
     name: pick(pools.first),
     surname: pick(pools.last),
     age,
     nationality,
     position,
-    specificPosition: createSpecificPosition(position, `${teamId}-${idx}-${Date.now()}`),
+    specificPosition: createSpecificPosition(position, id),
     overall,
     potential,
     form: rand(60, 90),
@@ -201,12 +200,15 @@ function standingsFromTeams(teams) {
   }));
 }
 
-export function createNewGame() {
+export function createNewGame(seed = freshSeed()) {
+  const rng = createRngState(seed);
+  bindRng({ rng });
   const firstDivision = firstDivisionTeams.map((team, idx) => setupTeam(team, idx, 1));
   const secondDivision = secondDivisionTeams.map((team, idx) => setupTeam(team, idx, 2));
 
   const state = {
     version: CURRENT_STATE_VERSION,
+    rng,
     calendarVersion: 4,
     season: 1,
     year: START_YEAR,
@@ -293,134 +295,12 @@ export function ensureFreeCoachPool(state, minimum = 10) {
   }
 }
 
-function enrichLegacyState(raw) {
-  raw.transferHistory = raw.transferHistory || [];
-  raw.transferOffers = Array.isArray(raw.transferOffers) ? raw.transferOffers : Array.isArray(raw.marketOffers) ? raw.marketOffers : [];
-  raw.transferOffers = raw.transferOffers.map((offer) => ({
-    id: offer.id || `legacy-offer-${Math.random().toString(36).slice(2, 9)}`,
-    season: Number(offer.season || raw.season || 1),
-    matchday: Number(offer.matchday || raw.currentMatchday || 1),
-    status: offer.status === 'accepted' || offer.status === 'rejected' ? offer.status : 'pending',
-    sellerTeamId: offer.sellerTeamId || offer.teamId || offer.fromTeamId || null,
-    sellerTeamName: offer.sellerTeamName || offer.teamName || offer.fromTeamName || '',
-    buyerTeamId: offer.buyerTeamId || offer.toTeamId || null,
-    buyerTeamName: offer.buyerTeamName || offer.targetTeamName || offer.toTeamName || '',
-    playerId: offer.playerId || null,
-    playerName: offer.playerName || '',
-    playerPosition: offer.playerPosition || offer.position || '',
-    playerAge: typeof offer.playerAge === 'number' ? offer.playerAge : null,
-    playerValue: typeof offer.playerValue === 'number' ? offer.playerValue : (typeof offer.value === 'number' ? offer.value : null),
-    playerContractEndYear: typeof offer.playerContractEndYear === 'number' ? offer.playerContractEndYear : (typeof offer.contractEndYear === 'number' ? offer.contractEndYear : null),
-    amount: Math.max(1, Math.round(Number(offer.amount || offer.fee || offer.offer || 1))),
-    createdAt: offer.createdAt || Date.now(),
-    resolvedAt: offer.resolvedAt || null,
-  })).filter((offer) => offer.sellerTeamId && offer.buyerTeamId && offer.playerId);
-  raw.recentNews = raw.recentNews || [];
-  raw.matchdaySummaries = raw.matchdaySummaries || [];
-  raw.selectedTeamId = raw.selectedTeamId || raw.userTeamId;
-  raw.selectedMatchId = raw.selectedMatchId || null;
-  raw.selectedCalendarWeek = raw.selectedCalendarWeek || 1;
-  raw.ui = raw.ui || { teamDetailTab: 'squad', selectedPlayerId: null, historyDivision: 'd1', historySeason: null };
-  if (!raw.ui.teamDetailTab) raw.ui.teamDetailTab = 'squad';
-  if (raw.ui.teamDetailTab === 'market') raw.ui.teamDetailTab = 'offers';
-  if (!raw.ui.historyDivision) raw.ui.historyDivision = 'd1';
-  raw.matchArchive = raw.matchArchive || {};
-  raw.seasonCalendar = raw.seasonCalendar || [];
-  raw.history = raw.history || {};
-  raw.history.matchdays = raw.history.matchdays || [];
-  raw.history.transfersBySeason = raw.history.transfersBySeason || {};
-  raw.history.coachChanges = raw.history.coachChanges || [];
-  raw.history.clubSeasonStats = raw.history.clubSeasonStats || {};
-  raw.history.clubTitleLog = raw.history.clubTitleLog || [];
-  raw.history.globalBySeason = raw.history.globalBySeason || [];
-  raw.history.financialEvents = raw.history.financialEvents || [];
-  raw.history.internationalPalmares = raw.history.internationalPalmares || {};
-  raw.history.finalStandingsBySeason = raw.history.finalStandingsBySeason || [];
-  raw.history.leagueTopScorerWinners = raw.history.leagueTopScorerWinners || [];
-  raw.prizeLedger = raw.prizeLedger || {};
-  raw.tournaments = raw.tournaments || {};
-  raw.europeExternal = raw.europeExternal || { leagues: [], history: [] };
-  raw.freeCoaches = Array.isArray(raw.freeCoaches) ? raw.freeCoaches : [];
-  raw.calendarVersion = raw.calendarVersion || 1;
-  normalizeExternalLeagueData(raw.europeExternal);
-
-  allTeams(raw).forEach((team) => {
-    if (!team.finances) team.finances = { transferIn: 0, transferOut: 0, prizes: 0 };
-    if (!team.financialHistory) team.financialHistory = [];
-    if (!team.marketHistory) team.marketHistory = [];
-    if (!team.coach) team.coach = createCoachProfile();
-    if (!team.sponsorship) team.sponsorship = createSponsorshipState();
-    team.sponsorship.offers = Array.isArray(team.sponsorship.offers) ? team.sponsorship.offers : [];
-    team.sponsorship.contracts = Array.isArray(team.sponsorship.contracts) ? team.sponsorship.contracts : [];
-    team.sponsorship.activeContractId = team.sponsorship.activeContractId || null;
-    team.sponsorship.currentSponsor = team.sponsorship.currentSponsor || null;
-    if (!team.stadium || !team.kits || !team.crest) {
-      const identity = createIdentity(team, team.division || 1);
-      team.stadium = team.stadium || identity.stadium;
-      team.kits = team.kits || identity.kits;
-      team.crest = team.crest || identity.crest;
-      team.fanMood = team.fanMood || identity.fanMood;
-      team.supporterMomentum = team.supporterMomentum || 0;
-    }
-    if (team.coach) {
-      if (!team.coach.changes) team.coach.changes = [];
-      if (!team.coach.status) team.coach.status = 'estable';
-      if (!team.coach.pressure) team.coach.pressure = 0;
-      if (!team.coach.id) team.coach.id = coachId();
-      if (!team.coach.nationality) team.coach.nationality = 'España';
-      if (!team.coach.salary) team.coach.salary = rand(450000, 4200000);
-      team.coach.employmentStatus = 'contracted';
-      team.coach.currentTeamId = team.id;
-    }
-
-    team.squad.forEach((player) => {
-      if (!player.history) player.history = { seasons: 0, clubs: [team.id], goals: 0, titles: [] };
-      if (!Array.isArray(player.history.clubs)) player.history.clubs = [team.id];
-      if (typeof player.contractEndYear !== 'number') player.contractEndYear = createContractEndYear(raw.year || START_YEAR);
-      if (typeof player.previousOverall !== 'number') player.previousOverall = player.overall;
-      if (typeof player.previousForm !== 'number') player.previousForm = player.form;
-      if (typeof player.previousMorale !== 'number') player.previousMorale = player.morale;
-      ensureSpecificPosition(player, team.id);
-      if (typeof player.leagueGoals !== 'number') player.leagueGoals = 0;
-      if (typeof player.leagueMatches !== 'number') player.leagueMatches = 0;
-      ensurePlayerStatus(player);
-      computePlayerStatus(player);
-    });
-  });
-  allTeams(raw).forEach((team) => ensureLineupSlots(team));
-
-  const busyCoachIds = new Set(allTeams(raw).map((team) => team.coach?.id).filter(Boolean));
-  raw.freeCoaches = raw.freeCoaches
-    .filter((coach) => coach && !busyCoachIds.has(coach.id))
-    .map((coach) => ({
-      ...coach,
-      changes: Array.isArray(coach.changes) ? coach.changes : [],
-      id: coach.id || coachId(),
-      nationality: coach.nationality || 'España',
-      pressure: 0,
-      status: 'libre',
-      employmentStatus: 'free',
-      currentTeamId: null,
-      salary: coach.salary || rand(450000, 4200000),
-    }));
-  ensureFreeCoachPool(raw, Math.max(10, Math.round(allTeams(raw).length * 0.35)));
-  raw.supercups = raw.supercups || { domestic: null, international: null };
-  raw.sponsorshipMarket = raw.sponsorshipMarket || { offers: [], lastSeasonGenerated: 0 };
-
-  raw.version = CURRENT_STATE_VERSION;
-  return raw;
-}
-
-export function migrateState(raw) {
+/** Valida una partida cargada. Solo se aceptan partidas de la versión actual (no hay migraciones). */
+export function validateState(raw) {
   if (!raw || typeof raw !== 'object') return null;
-
-  if (raw.firstDivision && raw.secondDivision) {
-    const enriched = enrichLegacyState(raw);
-    normalizeExternalLeagueData(enriched.europeExternal);
-    return enriched;
-  }
-
-  return null;
+  if (raw.version !== CURRENT_STATE_VERSION) return null;
+  if (!raw.firstDivision || !raw.secondDivision || !raw.rng) return null;
+  return raw;
 }
 
 export function resetSeasonStats(team) {
@@ -479,7 +359,7 @@ export function ageAndEvolveSquads(state) {
       player.previousMorale = player.morale;
       const growth = player.age < 24 ? rand(0, 3) : player.age > 31 ? rand(-3, 0) : rand(-1, 1);
       player.overall = Math.max(45, Math.min(player.potential, player.overall + growth));
-      if (player.age > 33 && Math.random() < 0.18) player.retired = true;
+      if (player.age > 33 && random() < 0.18) player.retired = true;
       player.value = Math.max(150000, Math.round(player.overall * player.overall * 13000));
       player.clause = Math.round(player.value * rand(3, 10));
       player.history.seasons += 1;

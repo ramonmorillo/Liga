@@ -15,6 +15,7 @@ import { pushSeasonHistory, registerTeamTitle, archivePlayers, registerClubSeaso
 import { runAiTransferWindow } from './transfers.js';
 import { generateDoubleRoundRobin } from './scheduler.js';
 import { simulateExternalEuropeSeason } from './europe.js';
+import { random, randInt, pick, shuffle, uid } from './core/rng.js';
 import { applyPlayerInjury, tickInjuries } from './playerStatus.js';
 
 const coachStates = ['estable', 'observado', 'en peligro', 'destituido'];
@@ -82,7 +83,7 @@ function addNews(state, type, text, importance = 'media') {
 function registerFinancialEvent(state, team, payload) {
   if (!team) return;
   const event = {
-    id: payload.id || `fin-${state.season}-${team.id}-${Math.random().toString(36).slice(2, 8)}`,
+    id: payload.id || uid(`fin-${state.season}-${team.id}`),
     season: state.season,
     year: state.year,
     matchday: state.currentMatchday,
@@ -116,11 +117,11 @@ function ensureSponsorshipState(state) {
 }
 
 function createSponsorOffer(state, team) {
-  const sponsor = SPONSOR_NAMES[Math.floor(Math.random() * SPONSOR_NAMES.length)];
-  const years = Math.random() < 0.42 ? 1 : Math.random() < 0.75 ? 2 : 3;
-  const amount = Math.round((1800000 + team.prestige * 240000 + team.strength * 170000) * (0.85 + Math.random() * 0.5));
+  const sponsor = pick(SPONSOR_NAMES);
+  const years = random() < 0.42 ? 1 : random() < 0.75 ? 2 : 3;
+  const amount = Math.round((1800000 + team.prestige * 240000 + team.strength * 170000) * (0.85 + random() * 0.5));
   const offer = {
-    id: `sponsor-${state.season}-${team.id}-${Math.random().toString(36).slice(2, 7)}`,
+    id: uid(`sponsor-${state.season}-${team.id}`),
     teamId: team.id,
     sponsor,
     amount,
@@ -206,7 +207,7 @@ function grantPrizeOnce(state, team, amount, typeKey, text, meta = {}) {
 }
 
 function createMatchRecord(state, payload) {
-  const id = payload.id || `S${state.season}-D${payload.dateIndex}-${payload.competition}-${payload.homeTeamId}-${payload.awayTeamId}-${Math.random().toString(36).slice(2, 6)}`;
+  const id = payload.id || uid(`S${state.season}-D${payload.dateIndex}-${payload.competition}-${payload.homeTeamId}-${payload.awayTeamId}`);
   const record = {
     id,
     season: state.season,
@@ -294,10 +295,6 @@ function setTournament(state, key, tournament) {
   aliases.forEach((alias) => {
     if (alias !== key && state.tournaments?.[alias]) delete state.tournaments[alias];
   });
-}
-
-function shuffled(list) {
-  return [...list].sort(() => Math.random() - 0.5);
 }
 
 function mapCompetitionLabel(event) {
@@ -409,7 +406,7 @@ function priorityByType(type) {
 function normalizeCupParticipants(participants, slots = 16) {
   const trimmed = [...participants].slice(0, slots);
   while (trimmed.length < slots) trimmed.push(null);
-  return shuffled(trimmed);
+  return shuffle(trimmed);
 }
 
 function updateRoundDatesFromCalendar(state, tournament) {
@@ -881,10 +878,10 @@ function buildExternalPlayers(teamId) {
         name: position === 'POR' ? 'Portero' : position === 'DEF' ? 'Defensa' : position === 'MED' ? 'Medio' : 'Delantero',
         surname: `#${i + 1}`,
         position,
-        overall: 68 + Math.floor(Math.random() * 12),
-        form: 70 + Math.floor(Math.random() * 18),
-        energy: 72 + Math.floor(Math.random() * 16),
-        morale: 70 + Math.floor(Math.random() * 16),
+        overall: 68 + randInt(0, 11),
+        form: 70 + randInt(0, 17),
+        energy: 72 + randInt(0, 15),
+        morale: 70 + randInt(0, 15),
       });
     }
   });
@@ -909,8 +906,8 @@ function getExternalTournamentTeam(state, ref) {
   const team = {
     id: teamId,
     name: ref.name || 'Equipo internacional',
-    strength: 72 + Math.floor(Math.random() * 8),
-    prestige: 64 + Math.floor(Math.random() * 14),
+    strength: 72 + randInt(0, 7),
+    prestige: 64 + randInt(0, 13),
     style: 'Transiciones',
     colors: ['#1f2937', '#d1d5db'],
     fanMood: 'expectante',
@@ -934,8 +931,8 @@ function ensureTieBreak(baseResult) {
     };
   }
 
-  const extraHome = Math.random() < 0.35 ? 1 : 0;
-  const extraAway = extraHome === 0 && Math.random() < 0.35 ? 1 : 0;
+  const extraHome = random() < 0.35 ? 1 : 0;
+  const extraAway = extraHome === 0 && random() < 0.35 ? 1 : 0;
   if (extraHome !== extraAway) {
     return {
       ...baseResult,
@@ -949,8 +946,8 @@ function ensureTieBreak(baseResult) {
     };
   }
 
-  const homePens = 3 + Math.floor(Math.random() * 3);
-  const awayPens = homePens + (Math.random() < 0.5 ? 1 : -1);
+  const homePens = 3 + randInt(0, 2);
+  const awayPens = homePens + (random() < 0.5 ? 1 : -1);
   return {
     ...baseResult,
     extraTime: true,
@@ -1005,7 +1002,7 @@ function playTournamentEvent(state, tournament, dateEvent) {
   if (isFirstLegOfRound && !round.pairs.length) {
     const previousRound = tournament.rounds[tournament.rounds.indexOf(round) - 1];
     let entrants = previousRound?.winners?.length ? previousRound.winners : tournament.participants;
-    entrants = shuffled((entrants || []).filter(Boolean));
+    entrants = shuffle((entrants || []).filter(Boolean));
     round.pairs = createPairingsFromEntrants(entrants);
     round.matches = [];
   }

@@ -1,4 +1,5 @@
 import { allTeams, createYouthPlayer, getTeamById } from './state.js';
+import { random, uid } from './core/rng.js';
 
 const EU_COUNTRIES = new Set(['España', 'Francia', 'Alemania', 'Italia', 'Portugal', 'Países Bajos', 'Bélgica', 'Croacia']);
 
@@ -49,8 +50,13 @@ export function getMarketPlayers(state, filters = {}) {
   });
 }
 
+// Marca temporal del juego (sin reloj real): temporada*1000 + fecha. Mantiene las partidas reproducibles.
+function gameStamp(state) {
+  return state.season * 1000 + state.currentMatchday;
+}
+
 function makeOfferId(state, sellerTeamId, buyerTeamId, playerId) {
-  return `offer-${state.season}-${state.currentMatchday}-${sellerTeamId}-${buyerTeamId}-${playerId}-${Math.random().toString(36).slice(2, 7)}`;
+  return uid(`offer-${state.season}-${state.currentMatchday}-${sellerTeamId}-${buyerTeamId}-${playerId}`);
 }
 
 function ensureOffers(state) {
@@ -93,7 +99,7 @@ export function transferPlayer(state, fromTeamId, toTeamId, playerId, payClause 
   if (toTeam.squad.length >= 30) return { ok: false, message: 'Plantilla compradora llena' };
   if (fromTeam.squad.length <= 18) return { ok: false, message: 'Plantilla vendedora insuficiente' };
 
-  const marketPrice = Math.round(player.value * (1 + Math.random() * 0.18));
+  const marketPrice = Math.round(player.value * (1 + random() * 0.18));
   const transferFee = payClause ? player.clause : marketPrice;
   if (toTeam.budget < transferFee) return { ok: false, message: 'Presupuesto insuficiente' };
 
@@ -235,7 +241,7 @@ export function createTransferOffer(state, sellerTeamId, buyerTeamId, playerId, 
     playerValue: player.value,
     playerContractEndYear: player.contractEndYear,
     amount,
-    createdAt: Date.now(),
+    createdAt: gameStamp(state),
     resolvedAt: null,
   };
   state.transferOffers.unshift(offer);
@@ -255,12 +261,12 @@ export function resolveTransferOffer(state, offerId, decision = 'reject') {
     const result = transferPlayerByOffer(state, offer.sellerTeamId, offer.buyerTeamId, offer.playerId, offer.amount);
     if (!result.ok) return result;
     offer.status = 'accepted';
-    offer.resolvedAt = Date.now();
+    offer.resolvedAt = gameStamp(state);
     return { ok: true, message: result.message };
   }
 
   offer.status = 'rejected';
-  offer.resolvedAt = Date.now();
+  offer.resolvedAt = gameStamp(state);
   return { ok: true, message: 'Oferta rechazada' };
 }
 
@@ -286,10 +292,10 @@ function shouldAiAcceptOffer(state, offer) {
 export function runAiTransferWindow(state) {
   const teams = allTeams(state).filter((team) => team.id !== state.userTeamId);
   teams.forEach((buyer) => {
-    if (Math.random() > (state.transferWindow === 'summer' ? 0.35 : 0.17)) return;
+    if (random() > (state.transferWindow === 'summer' ? 0.35 : 0.17)) return;
 
     const positions = profileTargets[buyer.profile] || ['MED'];
-    const targetPosition = positions[Math.floor(Math.random() * positions.length)];
+    const targetPosition = positions[Math.floor(random() * positions.length)];
     const market = allTeams(state)
       .filter((seller) => seller.id !== buyer.id)
       .flatMap((seller) => seller.squad.map((player) => ({ player, seller })))
@@ -305,7 +311,7 @@ export function runAiTransferWindow(state) {
     });
 
     if (!target) return;
-    const offeredAmount = Math.min(target.player.clause, Math.round(target.player.value * (1.02 + Math.random() * 0.2)));
+    const offeredAmount = Math.min(target.player.clause, Math.round(target.player.value * (1.02 + random() * 0.2)));
     createTransferOffer(state, target.seller.id, buyer.id, target.player.id, offeredAmount);
   });
 

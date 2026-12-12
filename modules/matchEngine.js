@@ -1,4 +1,5 @@
 import { getCoachTacticalFit, lineupStrength } from './lineups.js';
+import { random } from './core/rng.js';
 
 const styleMap = {
   Posesión: { attack: 1.05, control: 1.12 },
@@ -10,7 +11,7 @@ const styleMap = {
   'Juego físico': { attack: 0.97, control: 0.94 },
 };
 
-const r = (min, max) => Math.random() * (max - min) + min;
+const r = (min, max) => random() * (max - min) + min;
 const ri = (min, max) => Math.floor(r(min, max + 1));
 
 function buildMetrics(team, lineup, homeFactor = 1) {
@@ -31,7 +32,7 @@ function poissonLike(xg) {
   let goals = 0;
   let p = Math.exp(-lambda);
   let s = p;
-  const u = Math.random();
+  const u = random();
   while (u > s && goals < 8) {
     goals += 1;
     p *= lambda / goals;
@@ -54,7 +55,7 @@ function weightedPlayers(team, lineup, type = 'goal') {
 
 function generateMinute() {
   const minute = ri(1, 90);
-  if (Math.random() < 0.13) return `${minute}+${ri(1, 4)}`;
+  if (random() < 0.13) return `${minute}+${ri(1, 4)}`;
   return String(minute);
 }
 
@@ -65,10 +66,10 @@ function minuteValue(minuteLabel) {
 function createScorerEvents(goalCount, bag, side, ownGoalBag = null) {
   const events = [];
   for (let i = 0; i < goalCount; i += 1) {
-    const isOwnGoal = ownGoalBag && Math.random() < 0.08;
+    const isOwnGoal = ownGoalBag && random() < 0.08;
     const fromBag = isOwnGoal ? ownGoalBag : bag;
-    const player = fromBag[Math.floor(Math.random() * fromBag.length)];
-    const isPenalty = !isOwnGoal && Math.random() < 0.18;
+    const player = fromBag[Math.floor(random() * fromBag.length)];
+    const isPenalty = !isOwnGoal && random() < 0.18;
     events.push({
       minute: generateMinute(),
       type: isOwnGoal ? 'ownGoal' : isPenalty ? 'penalty' : 'goal',
@@ -87,17 +88,17 @@ function createScorerEvents(goalCount, bag, side, ownGoalBag = null) {
 
 function createDisciplineEvents(team, lineup, side) {
   const yellowCount = Math.max(0, Math.round(r(0.5, 3.1)));
-  const redChance = Math.random() < 0.18;
+  const redChance = random() < 0.18;
   const bag = weightedPlayers(team, lineup, 'card');
   const events = [];
 
   for (let i = 0; i < yellowCount; i += 1) {
-    const player = bag[Math.floor(Math.random() * bag.length)];
+    const player = bag[Math.floor(random() * bag.length)];
     events.push({ type: 'yellow', side, minute: generateMinute(), playerId: player.id, playerName: `${player.name} ${player.surname}`, text: `Amarilla para ${player.name} ${player.surname}` });
   }
 
   if (redChance) {
-    const player = bag[Math.floor(Math.random() * bag.length)];
+    const player = bag[Math.floor(random() * bag.length)];
     events.push({ type: 'red', side, minute: generateMinute(), playerId: player.id, playerName: `${player.name} ${player.surname}`, text: `Roja para ${player.name} ${player.surname}` });
   }
 
@@ -105,11 +106,11 @@ function createDisciplineEvents(team, lineup, side) {
 }
 
 function createInjuryEvents(team, lineup, side) {
-  const injuryCount = Math.random() < 0.22 ? 1 : 0;
+  const injuryCount = random() < 0.22 ? 1 : 0;
   const bag = weightedPlayers(team, lineup, 'injury');
   const events = [];
   for (let i = 0; i < injuryCount; i += 1) {
-    const player = bag[Math.floor(Math.random() * bag.length)];
+    const player = bag[Math.floor(random() * bag.length)];
     events.push({ type: 'injury', side, minute: generateMinute(), playerId: player.id, playerName: `${player.name} ${player.surname}`, severity: ['leve', 'moderada', 'grave'][ri(0, 2)], text: `Lesión de ${player.name} ${player.surname}` });
   }
   return events;
@@ -117,9 +118,9 @@ function createInjuryEvents(team, lineup, side) {
 
 function pickMvp(homeTeam, awayTeam, allEvents) {
   const goals = allEvents.filter((event) => event.type === 'goal');
-  if (goals.length) return goals[Math.floor(Math.random() * Math.min(3, goals.length))].playerName;
+  if (goals.length) return goals[Math.floor(random() * Math.min(3, goals.length))].playerName;
   const allPlayers = [...homeTeam.squad, ...awayTeam.squad].sort((a, b) => b.overall - a.overall);
-  const pick = allPlayers[Math.floor(Math.random() * 6)];
+  const pick = allPlayers[Math.floor(random() * 6)];
   return `${pick.name} ${pick.surname}`;
 }
 

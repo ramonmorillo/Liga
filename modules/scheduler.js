@@ -27,37 +27,3 @@ export function generateDoubleRoundRobin(teamIds) {
 
   return [...firstLeg, ...secondLeg];
 }
-
-export function generateKnockoutRounds(teamIds, seeded = false) {
-  const ids = [...teamIds];
-  if (seeded) ids.sort(() => Math.random() - 0.5);
-  else shuffle(ids);
-
-  const rounds = [];
-  let pool = ids;
-  let roundName = 'Octavos';
-  if (pool.length <= 8) roundName = 'Cuartos';
-
-  while (pool.length > 1) {
-    const matches = [];
-    for (let i = 0; i < pool.length; i += 2) {
-      matches.push({ home: pool[i], away: pool[i + 1] });
-    }
-    rounds.push({ name: roundName, matches, results: [] });
-
-    if (pool.length === 16) roundName = 'Cuartos';
-    else if (pool.length === 8) roundName = 'Semifinal';
-    else if (pool.length === 4) roundName = 'Final';
-
-    pool = new Array(pool.length / 2).fill('TBD');
-  }
-
-  return rounds;
-}
-
-function shuffle(list) {
-  for (let i = list.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [list[i], list[j]] = [list[j], list[i]];
-  }
-}
