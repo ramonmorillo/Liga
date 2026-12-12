@@ -1,6 +1,7 @@
 import { euNationalities, namePools, nonEuNationalities } from '../../data/names.js';
 import { pick, randInt, random, uid } from '../core/rng.js';
 import { allTeams, START_YEAR } from '../core/state.js';
+import { generateAttributes, overallFromAttrs } from './attributes.js';
 import { autoPickLineup } from './lineups.js';
 import { computePlayerStatus, ensurePlayerStatus } from './playerStatus.js';
 import { createSpecificPosition } from './positions.js';
@@ -13,12 +14,15 @@ export function createPlayer(teamId, idx, position, base, nonEuRemaining, age = 
   const isNonEu = nonEuRemaining > 0 && random() < 0.14;
   const nationality = isNonEu ? pick(nonEuNationalities) : pick(euNationalities);
   const pools = namePools[nationality] || namePools.España;
-  const overall = Math.max(47, Math.min(92, Math.round(base + randInt(-8, 8))));
+  const target = Math.max(47, Math.min(92, Math.round(base + randInt(-8, 8))));
+  const id = uid(`${teamId}-p`);
+  const specificPosition = createSpecificPosition(position, id);
+  const attrs = generateAttributes(specificPosition, target);
+  const overall = overallFromAttrs(attrs, specificPosition);
   const potential = Math.max(overall, Math.min(95, overall + randInt(1, 9)));
   const value = Math.max(250000, Math.round(overall * overall * 13500 + randInt(-220000, 220000)));
   const clause = Math.round(value * randInt(3, 9));
 
-  const id = uid(`${teamId}-p`);
   return {
     id,
     name: pick(pools.first),
@@ -26,7 +30,8 @@ export function createPlayer(teamId, idx, position, base, nonEuRemaining, age = 
     age,
     nationality,
     position,
-    specificPosition: createSpecificPosition(position, id),
+    specificPosition,
+    attrs,
     overall,
     potential,
     form: randInt(60, 90),
