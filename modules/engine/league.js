@@ -113,6 +113,7 @@ export function playLeagueDate(state, dateEvent, divisionKey) {
       homeStanding,
       awayStanding,
       isBigMatch,
+      preset: state.presetResults?.[key],
     });
     applyMatchInjuries(homeTeam, awayTeam, result.injuries);
     const record = createMatchRecord(state, {

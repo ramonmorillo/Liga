@@ -31,6 +31,7 @@ export function simulateMatchday(state) {
   const allReports = [];
   if (activeEvent) simulateDateByEvent(state, activeEvent, allReports);
 
+  state.presetResults = {};
   const matchdaySummary = registerMatchdaySummary(state, allReports);
   updateBoard(state);
 

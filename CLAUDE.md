@@ -7,13 +7,14 @@ Juego de gestión de fútbol en el navegador: JavaScript puro con módulos ES, s
 Se publica como carpeta estática (GitHub Pages). Usuario final: un chico de 15 años que juega a Football Manager.
 Quien encarga el trabajo **no es programador**: explica las decisiones en lenguaje claro y no des nada por terminado sin haberlo comprobado.
 
-Estado actual: **Fases 0, 1 y 2 terminadas**. Hoja de ruta y tareas pendientes en `ROADMAP.md`. Rama de trabajo: `fm-evolution`.
+Estado actual: **Fases 0, 1, 2 y 3 terminadas**. Hoja de ruta y tareas pendientes en `ROADMAP.md`. Rama de trabajo: `fm-evolution`.
 
 ## Cómo ejecutar
 ```bash
 npm start              # servidor estático en http://localhost:8000 (equivale a: python3 -m http.server 8000)
 npm test               # pruebas del motor (node --test, sin dependencias; ~1 s)
 npm run benchmark      # tiempo de simular temporadas completas (node tests/benchmark.js [temporadas] [semilla])
+node tests/calibrate.js 100 7   # calibración del motor de partido (objetivos NO verificados; ~20 s por 100 temporadas)
 node tests/ui-smoke.cjs 1   # OPCIONAL: abre el juego en Chromium, simula 1 temporada con el botón y falla si hay errores de consola
                             # (necesita Playwright instalado; es solo herramienta de desarrollo)
 ```
@@ -37,7 +38,7 @@ No hay ciclos de importación (comprobado al cerrar la Fase 0).
 | Crear partida y clubes | `newGame.js` (createNewGame), `clubs.js` (setupTeam, identidad, estadio, ánimo de afición), `players.js` (crear jugador/canterano, envejecer plantillas, reset de temporada), `attributes.js` (24 atributos 1–20, `positionRating`, `overall` derivado), `progression.js` (desarrollo anual por edad/potencial/minutos/personalidad) |
 | Orquestación de temporada | `season.js` (simulateMatchday, initializeSeasonStructures), `dateRunner.js` (qué se juega en cada fecha), `seasonClose.js` (cierre: ascensos/descensos, premios, palmarés, nueva temporada) |
 | Calendario y competiciones | `rules.js` (state.rules: ascensos, equipos de la Copa, jornadas de liga), `calendar.js`, `scheduler.js` (liga ida/vuelta), `league.js` (jugar fecha de liga, clasificación), `cups.js` (eliminatorias), `tournaments.js` (alta/inventario de torneos), `tournamentSpecs.js` (formatos y alias; la Copa es dinámica: `cupFormatFor`), `europe.js` (ligas extranjeras simuladas), `europeSlots.js`, `externalTeams.js` |
-| Partido | `match.js` (simulateMatch: cálculo estadístico, sin eventos aún), `matchRecord.js` (archivo de partidos), `lineups.js`, `positions.js`, `playerStatus.js` (lesiones, tendencia) |
+| Partido | `match.js` (fachada `simulateMatch`), `matchEngine.js` (motor por eventos: perfiles por atributos, ocasiones/xG, tarjetas, lesiones; constantes `K` de calibración; el generador `rand` se pasa explícito), `tactics.js`, `narration.js` (texto SIN azar), `liveMatch.js` (partido en directo del usuario), `attendance.js`, `matchRecord.js` (archivo de partidos), `lineups.js`, `positions.js`, `playerStatus.js` (lesiones, tendencia) |
 | Club | `board.js` (objetivos de la directiva y confianza del mánager), `inbox.js` (bandeja de mensajes), `archive.js` (al cerrar temporada pasa los partidos a tuplas cortas en `history.pastMatches`), `coaches.js`, `sponsorships.js`, `finance.js` (premios, libro de movimientos), `transfers.js` (mercado), `news.js`, `history.js`, `awards.js` |
 
 ### Flujo de una fecha
@@ -86,4 +87,4 @@ Las partidas de otra versión **se ignoran** (no hay migraciones). Clave de loca
 
 ## Antes de dar algo por terminado
 1. `npm test` en verde. 2. Si tocaste el motor de partido o el RNG: `npm run benchmark` y compara el tiempo. 3. `node tests/ui-smoke.cjs 1` (0 errores de consola, 1 temporada completa). 4. `git status` limpio y commit en español.
-Dónde buscar cosas: formato de competiciones → `tournamentSpecs.js`; ascensos/descensos y fin de temporada → `seasonClose.js`; fórmula del partido → `match.js`; alineaciones → `lineups.js`; textos de pantallas → `ui/dashboardView.js`, `matchViews.js`, `teamViews.js`, `competitionViews.js`, `seasonViews.js`.
+Dónde buscar cosas: formato de competiciones → `tournamentSpecs.js`; ascensos/descensos y fin de temporada → `seasonClose.js`; fórmula del partido → `matchEngine.js` (constantes `K`); alineaciones → `lineups.js`; textos de pantallas → `ui/dashboardView.js`, `matchViews.js`, `teamViews.js`, `competitionViews.js`, `seasonViews.js`.

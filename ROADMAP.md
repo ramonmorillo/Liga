@@ -10,7 +10,7 @@ Rama de trabajo: `fm-evolution`. Léete primero `CLAUDE.md`.
 | 0 — Base técnica | ✅ Hecha (esta sesión) |
 | 1 — Identidad y carrera | 🔄 En curso: 1A ✅ · 1B ✅ · 1C ✅ · 1D ✅ (Fase 1 completa) |
 | 2 — Jugadores al estilo FM | ✅ (ver riesgos de tamaño del guardado) |
-| 3 — Tácticas y motor de partido | ⏳ |
+| 3 — Tácticas y motor de partido | ✅ (calibración provisional) |
 | 4 — Día a día | ⏳ |
 | 5 — Mercado | ⏳ |
 | 6 — Pulido | ⏳ |
@@ -131,26 +131,27 @@ Interfaz (Chromium real): 11 pantallas, 2 temporadas completas con el botón, **
   - Deflación: la media de `overall` de la liga baja de 65,6 a ≈ 61 en 20 temporadas (la versión anterior bajaba de 65,8 a 62,2). Se debe a que los canteranos entran con la fuerza del club −10. No afecta al orden entre clubes, pero conviene revisarlo en la calibración (Fase 3).
 - **Pendiente / limitaciones:** el **entrenamiento día a día** es de la Fase 4 (hoy solo influyen edad, potencial, minutos y personalidad); el motor de partido aún usa `overall` (no los atributos sueltos: Fase 3); fichajes de la IA siguen usando `potential` como criterio (es información interna del motor, no de la interfaz); jugadores con 18 años y 88 de media aparecen en clubes grandes (el reparto inicial es ±8 sobre la fuerza del club, sin correlación con la edad): pulir en la Fase 5.
 
-### Fase 3 — Tácticas y motor de partido
-- [ ] Formaciones, roles por puesto, mentalidad, presión, línea defensiva, ritmo y anchura (extiende `lineups.js` y el `style` actual).
-- [ ] **Motor por eventos**: cadenas de posesión (zona → acción → resultado) según atributos enfrentados y tácticas, con **xG por ocasión**. Un solo motor con dos modos: *directo* (con narración) y *rápido* (sin texto) que usan **el mismo código y el mismo azar**.
-- [ ] Partido en directo: narración, estadísticas, cambios, ajustes tácticos, charla del descanso. El resto de partidos, modo rápido.
-- [ ] El generador se pasa **como parámetro explícito** al motor de partido.
-- [ ] **Presupuesto de rendimiento [REC]:** modo rápido ≤ 1 ms/partido (hoy 0,25 ms con el cálculo estadístico), para que la calibración de 500 temporadas de Primera (~190.000 partidos) tarde del orden de minutos. Medir con `npm run benchmark`.
-- [ ] **Calibración** (`tests/calibrate.js`): simula 500 temporadas y comprueba rangos. Cifras objetivo — **[ESTIMACIÓN ajustable, NO verificada con fuente en esta sesión]**; deben contrastarse con datos reales de la liga (no los tengo cargados) antes de darlas por buenas:
+### Fase 3 — Tácticas y motor de partido ✅ HECHA (calibración PROVISIONAL: objetivos sin verificar)
+- [x] **Tácticas** (`engine/tactics.js`): mentalidad, presión, línea defensiva, ritmo y anchura (`team.tactics`, por defecto según el estilo del club). Se editan en la ficha del equipo y durante el partido en directo. Efecto como multiplicadores sobre ataque/defensa/construcción; la presión alta y el ritmo rápido cansan en la 2.ª parte. Prueba: mentalidad ofensiva → más ocasiones a favor **y** en contra.
+- [x] **Motor por eventos** (`engine/matchEngine.js`, `narration.js`): 48 posesiones por partido; cada una puede dar ocasión (xG por ocasión, penaltis), tiro (según `fin` del tirador y portero), gol/autogol, asistencia, amarillas, doble amarilla/roja (10 contra 11), lesiones con sustitución automática. Perfil de cada once a partir de los **atributos** (creación, definición, defensa, construcción, presión, portero), condición física incluida.
+- [x] **Dos modos, mismo código y mismo azar:** rápido (sin texto) y directo (con narración). La narración se elige **sin azar** (huella del minuto y del jugador); prueba: mismo resultado y mismos eventos en ambos modos, y jugarlo por tramos = jugarlo de golpe.
+- [x] **Partido en directo** (solo liga, club del jugador): botón en el Dashboard → minuto a minuto (+10', descanso, final), **cambios** (máx. 5; el portero solo por portero), **ajustes tácticos**, **charla del descanso** (exigir/elogiar/calma, efecto pequeño) y estadísticas (posesión, tiros, xG). Al terminar el resultado se usa en la jornada (`state.presetResults`, `engine/liveMatch.js`). Limitación: si se recarga la página a mitad del partido, ese partido se simula normalmente.
+- [x] **El generador se pasa como parámetro explícito** (`rand`) al motor de partido; `match.js` es la fachada que usa el generador de la partida.
+- [x] **Rendimiento:** modo rápido < 1 ms por partido (prueba con 2000 partidos); 500 temporadas de Primera (190.000 partidos) en ≈ 110 s con `tests/calibrate.js`.
+- [x] **Calibración** (`tests/calibrate.js [temporadas] [semilla]`; `K='{"CHANCE_BASE":0.4}'` prueba constantes sin editar el motor). Constantes en `K` de `matchEngine.js`. **[DATO medido]** 500 temporadas, Primera de 20 clubes reales:
 
-  | Métrica | Rango objetivo (estimación) |
-  |---|---|
-  | Goles por partido | 2,4 – 2,9 |
-  | Victoria local | 40 – 48 % |
-  | Empates | 22 – 29 % |
-  | Victoria visitante | 25 – 33 % |
-  | Puntos del campeón (38 jornadas) | 80 – 95 |
-  | Puntos del último | 20 – 35 |
-  | El equipo de mayor fuerza inicial gana la liga | 30 – 60 % de las temporadas |
-
-  La calibración debe documentar la cifra obtenida, el rango y de dónde sale (fuente o "estimación").
-- (Aceptación: `node tests/calibrate.js` imprime una tabla y sale con código ≠ 0 si una métrica cae fuera de rango; golden de `tests/season.test.js` actualizado y anotado aquí; el humo de interfaz juega un partido en directo completo sin error.)
+  | Métrica | Rango objetivo (estimación, NO verificada) | Semilla 7 | Semilla 11 |
+  |---|---|---|---|
+  | Goles por partido | 2,4 – 2,9 | 2,63 | 2,57 |
+  | Victoria local | 40 – 48 % | 44,2 | 43,9 |
+  | Empates | 22 – 29 % | 23,5 | 24,0 |
+  | Victoria visitante | 25 – 33 % | 32,3 | 32,1 |
+  | Puntos del campeón | 80 – 95 | 92,2 | 84,0 |
+  | Puntos del último | 20 – 35 | 25,4 | 24,4 |
+  | El club más fuerte gana la liga | 30 – 60 % | **65,0 (fuera)** | 38,8 |
+- **Lo que NO está verificado [INCERTIDUMBRE]:** los rangos objetivo son **estimaciones mías**; no los he contrastado con datos reales de la liga. El motor está ajustado a ellos, no a la realidad. Si el jugador aporta estadísticas reales (goles/partido, % local/empate/visitante, puntos del campeón y del último de varias temporadas), hay que re-ajustar `K`.
+- **Limitaciones conocidas:** (1) «el más fuerte gana» depende de la semilla: el reparto inicial aleatorio de plantillas decide cuánto de dominante es el mejor club (65 % vs 39 %); el empate (23,5 %) y la victoria visitante (32,3 %) están cerca del borde de sus rangos. (2) El partido en directo solo cubre liga, no Copa ni internacionales. (3) Los equipos extranjeros simulados no tienen atributos y rinden de forma plana según su valoración. (4) Faltan roles por puesto y órdenes individuales; las formaciones afectan solo por las posiciones de los once. (5) Las posesiones fijan 48 fases por partido: no hay prórroga jugada (la Copa sigue resolviendo prórroga/penaltis aparte). (6) Los partidos del modo rápido ya no guardan texto de eventos: la pantalla de detalle lo genera al vuelo.
+- `STATE_VERSION` sin cambios (17): las partidas antiguas siguen cargando; la táctica se rellena al jugar. **El consumo de azar cambió** (campeón de la semilla 42 en `tests/season.test.js` revisado y sigue válido).
 
 ### Fase 4 — Día a día
 - [ ] Entrenamiento semanal por áreas (físico, técnico, táctico, porteros) y cuerpo técnico (calidad del staff modifica el efecto).

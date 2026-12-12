@@ -2,6 +2,7 @@ import { pick, randInt } from '../core/rng.js';
 import { createCoachProfile } from './coaches.js';
 import { autoPickLineup, ensureLineupSlots } from './lineups.js';
 import { createPlayer } from './players.js';
+import { defaultTactics } from './tactics.js';
 
 const squadShape = [...Array(3).fill('POR'), ...Array(8).fill('DEF'), ...Array(8).fill('MED'), ...Array(5).fill('DEL')];
 
@@ -66,7 +67,7 @@ export function setupTeam(raw, idx, division) {
     financialHistory: [],
     marketHistory: [],
     squad: [],
-    tactics: { formation: '4-3-3' },
+    tactics: { formation: '4-3-3', ...defaultTactics(raw.style) },
     lineup: { formation: '4-3-3', starters: [], bench: [] },
     seasonStats: { points: 0, wins: 0, draws: 0, losses: 0, gf: 0, ga: 0, gd: 0 },
     trophies: {},

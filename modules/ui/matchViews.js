@@ -35,7 +35,7 @@ export function matchDetailView(state) {
           : event.type === 'red' ? 'Roja'
             : event.type === 'injury' ? 'Lesión'
               : 'Gol';
-    return `<li><span>${event.minute}'</span> ${matchEventIcon(event.type)} ${event.playerName} · ${kind}</li>`;
+    return `<li><span>${event.minute}'</span> ${matchEventIcon(event.type)} ${event.playerName} · ${kind}${event.assistName ? ` (asist. ${event.assistName})` : ''}</li>`;
   };
 
   return `<section class="card match-detail">

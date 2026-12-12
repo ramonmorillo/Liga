@@ -6,6 +6,7 @@ import { simulateMatchday } from '../engine/season.js';
 import { acceptSponsorOffer, rejectSponsorOffer } from '../engine/sponsorships.js';
 import { createTransferOffer, releasePlayer, resolveTransferOffer } from '../engine/transfers.js';
 import { confirmDialog, notify, toast } from './dialogs.js';
+import { bindLiveActions } from './liveActions.js';
 import { views } from './nav.js';
 
 function runSimulation(app, repaint) {
@@ -19,6 +20,11 @@ function runSimulation(app, repaint) {
 }
 
 export function bindViewActions({ app, root, repaint }) {
+  bindLiveActions({ app, root, repaint });
+  root.querySelectorAll('[data-action="tactic"]').forEach((select) => select.addEventListener('change', () => {
+    getTeamById(app.state, select.dataset.team).tactics[select.dataset.key] = select.value;
+    repaint();
+  }));
   root.querySelector('[data-action="simulate"]')?.addEventListener('click', () => runSimulation(app, repaint));
   root.querySelector('[data-action="mark-read"]')?.addEventListener('click', () => {
     markAllRead(app.state);

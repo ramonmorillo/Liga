@@ -15,6 +15,7 @@ export const views = {
   endSeason: 'endSeason',
   help: 'help',
   inbox: 'inbox',
+  live: 'live',
 };
 
 export function renderNav(nav, activeView, onNavigate, unread = 0) {
