@@ -1,4 +1,5 @@
-import { random } from './core/rng.js';
+import { random } from '../core/rng.js';
+
 const severityMap = {
   leve: { key: 'injured', label: 'Lesión temporal', icon: '🩹', weeks: [1, 2] },
   moderada: { key: 'injured', label: 'Lesión temporal', icon: '🩹', weeks: [2, 4] },

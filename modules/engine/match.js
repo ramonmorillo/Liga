@@ -1,5 +1,5 @@
+import { random } from '../core/rng.js';
 import { getCoachTacticalFit, lineupStrength } from './lineups.js';
-import { random } from './core/rng.js';
 
 const styleMap = {
   Posesión: { attack: 1.05, control: 1.12 },
@@ -11,7 +11,7 @@ const styleMap = {
   'Juego físico': { attack: 0.97, control: 0.94 },
 };
 
-const r = (min, max) => random() * (max - min) + min;
+export const r = (min, max) => random() * (max - min) + min;
 const ri = (min, max) => Math.floor(r(min, max + 1));
 
 function buildMetrics(team, lineup, homeFactor = 1) {

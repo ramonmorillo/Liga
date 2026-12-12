@@ -1,9 +1,13 @@
-import { render, renderNav, views } from './modules/ui.js';
-import { clearGame, ensureGame, exportGame, importGame, saveGame } from './modules/storage.js';
-import { autoPickLineup, swapLineupPlayer } from './modules/lineups.js';
-import { allTeams, createNewGame, getTeamById } from './modules/state.js';
-import { acceptSponsorOffer, dismissCoach, hireCoach, initializeSeasonStructures, rejectSponsorOffer, simulateMatchday } from './modules/seasonEngine.js';
-import { createTransferOffer, releasePlayer, resolveTransferOffer } from './modules/transfers.js';
+import { allTeams, getTeamById } from './modules/core/state.js';
+import { dismissCoach, hireCoach } from './modules/engine/coaches.js';
+import { autoPickLineup, swapLineupPlayer } from './modules/engine/lineups.js';
+import { createNewGame } from './modules/engine/newGame.js';
+import { initializeSeasonStructures, simulateMatchday } from './modules/engine/season.js';
+import { acceptSponsorOffer, rejectSponsorOffer } from './modules/engine/sponsorships.js';
+import { createTransferOffer, releasePlayer, resolveTransferOffer } from './modules/engine/transfers.js';
+import { renderNav, views } from './modules/ui/nav.js';
+import { render } from './modules/ui/render.js';
+import { clearGame, ensureGame, exportGame, importGame, saveGame } from './modules/ui/storage.js';
 
 const app = {
   view: views.dashboard,

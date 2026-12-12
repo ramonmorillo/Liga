@@ -1,3 +1,4 @@
+
 export const positionNames = {
   POR: 'Portero',
   DEF: 'Defensa',
@@ -84,7 +85,7 @@ export function matchEventIcon(type) {
   return '<span class="event-icon neutral">•</span>';
 }
 
-function eventLabel(event) {
+export function eventLabel(event) {
   const label = event.type === 'penalty' ? 'Penalti'
     : event.type === 'ownGoal' ? 'Autogol'
       : event.type === 'yellow' ? 'Amarilla'

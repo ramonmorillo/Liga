@@ -1,4 +1,4 @@
-import { randInt as rand, shuffle } from './core/rng.js';
+import { randInt, shuffle } from '../core/rng.js';
 
 const LEAGUES = [
   { key: 'iberia', country: 'España', language: 'es', familyName: 'Liga Corona Íbera', tierName: 'División', cupName: 'Copa Corona Íbera' },
@@ -36,8 +36,8 @@ function buildLeagueTeams(leagueMeta) {
   return names.slice(0, 8).map((name, idx) => ({
     id: makeTeamId(leagueMeta.key, idx),
     name,
-    strength: rand(60, 83),
-    prestige: rand(48, 82),
+    strength: randInt(60, 83),
+    prestige: randInt(48, 82),
   }));
 }
 
@@ -46,8 +46,8 @@ function compareRows(a, b) {
 }
 
 function playMatch(home, away) {
-  const homeGoals = Math.max(0, rand(0, 3) + Math.round((home.strength - away.strength) / 20));
-  const awayGoals = Math.max(0, rand(0, 3) + Math.round((away.strength - home.strength) / 24));
+  const homeGoals = Math.max(0, randInt(0, 3) + Math.round((home.strength - away.strength) / 20));
+  const awayGoals = Math.max(0, randInt(0, 3) + Math.round((away.strength - home.strength) / 24));
   return { homeGoals, awayGoals };
 }
 
@@ -95,7 +95,7 @@ function simulateLeague(leagueMeta) {
   });
 
   const cupTeams = shuffle(teams).slice(0, 8);
-  const cupChampion = cupTeams.sort((a, b) => b.strength - a.strength + rand(-4, 4))[0];
+  const cupChampion = cupTeams.sort((a, b) => b.strength - a.strength + randInt(-4, 4))[0];
 
   return {
     key: leagueMeta.key,

@@ -1,5 +1,6 @@
-import { allTeams, createYouthPlayer, getTeamById } from './state.js';
-import { random, uid } from './core/rng.js';
+import { random, uid } from '../core/rng.js';
+import { allTeams, getTeamById } from '../core/state.js';
+import { createYouthPlayer } from './players.js';
 
 const EU_COUNTRIES = new Set(['España', 'Francia', 'Alemania', 'Italia', 'Portugal', 'Países Bajos', 'Bélgica', 'Croacia']);
 
