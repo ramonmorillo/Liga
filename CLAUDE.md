@@ -7,7 +7,7 @@ Juego de gestión de fútbol en el navegador: JavaScript puro con módulos ES, s
 Se publica como carpeta estática (GitHub Pages). Usuario final: un chico de 15 años que juega a Football Manager.
 Quien encarga el trabajo **no es programador**: explica las decisiones en lenguaje claro y no des nada por terminado sin haberlo comprobado.
 
-Estado actual: **Fases 0 y 1 terminadas** (1A–1D). Hoja de ruta y tareas pendientes en `ROADMAP.md`. Rama de trabajo: `fm-evolution`.
+Estado actual: **Fases 0, 1 y 2 terminadas**. Hoja de ruta y tareas pendientes en `ROADMAP.md`. Rama de trabajo: `fm-evolution`.
 
 ## Cómo ejecutar
 ```bash
@@ -34,7 +34,7 @@ No hay ciclos de importación (comprobado al cerrar la Fase 0).
 ### Módulos del motor (`modules/engine/`)
 | Responsabilidad | Archivos |
 |---|---|
-| Crear partida y clubes | `newGame.js` (createNewGame), `clubs.js` (setupTeam, identidad, estadio, ánimo de afición), `players.js` (crear jugador/canterano, envejecer plantillas, reset de temporada) |
+| Crear partida y clubes | `newGame.js` (createNewGame), `clubs.js` (setupTeam, identidad, estadio, ánimo de afición), `players.js` (crear jugador/canterano, envejecer plantillas, reset de temporada), `attributes.js` (24 atributos 1–20, `positionRating`, `overall` derivado), `progression.js` (desarrollo anual por edad/potencial/minutos/personalidad) |
 | Orquestación de temporada | `season.js` (simulateMatchday, initializeSeasonStructures), `dateRunner.js` (qué se juega en cada fecha), `seasonClose.js` (cierre: ascensos/descensos, premios, palmarés, nueva temporada) |
 | Calendario y competiciones | `rules.js` (state.rules: ascensos, equipos de la Copa, jornadas de liga), `calendar.js`, `scheduler.js` (liga ida/vuelta), `league.js` (jugar fecha de liga, clasificación), `cups.js` (eliminatorias), `tournaments.js` (alta/inventario de torneos), `tournamentSpecs.js` (formatos y alias; la Copa es dinámica: `cupFormatFor`), `europe.js` (ligas extranjeras simuladas), `europeSlots.js`, `externalTeams.js` |
 | Partido | `match.js` (simulateMatch: cálculo estadístico, sin eventos aún), `matchRecord.js` (archivo de partidos), `lineups.js`, `positions.js`, `playerStatus.js` (lesiones, tendencia) |
@@ -81,6 +81,7 @@ Las partidas de otra versión **se ignoran** (no hay migraciones). Clave de loca
 - Importes en `modules/`: rutas relativas con extensión `.js`. Un export solo si otro archivo lo usa.
 - Las vistas devuelven strings HTML a partir de `state`; no guardan nada en el DOM. Estado de interfaz (pestañas, selección) en `state.ui`/`state.selected*` (deuda: separarlo en la Fase 6).
 - Nada de números fijos de liga (16 equipos, 2 ascensos…): usa `state.rules` y `rules.js`. Para probar con otros tamaños: `createNewGame(seed, { firstDivisionTeams, secondDivisionTeams, rules, userTeamId, managerName, clubsReviewed })` y `tests/helpers.js` (`fillerClubs`).
+- Jugador: `attrs` (lista de 24 enteros, orden de `ATTRIBUTES`), `overall` = DERIVADO (usa `refreshOverall(player)` si tocas `attrs`), `potential` = OCULTO (nunca en la interfaz, salvo ojeador de la Fase 5), `personality`.
 - Datos de clubes: `{ name, style, profile, prestige, budget, strength, colors:[c1,c2] }`. Prestigio/presupuesto/fuerza reales son **estimaciones ajustables**, no datos oficiales.
 
 ## Antes de dar algo por terminado

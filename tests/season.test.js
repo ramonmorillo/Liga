@@ -4,7 +4,7 @@ import { champion, newSeededGame, playDays, playSeason, SEED, stateHash } from '
 
 // Campeón esperado de la temporada 1 con la semilla 42. Si cambias el motor A PROPÓSITO (p. ej. en la Fase 3),
 // este valor puede cambiar: actualízalo y anótalo en ROADMAP.md. Si cambia sin querer, hay un bug de determinismo.
-const GOLDEN_CHAMPION_S1 = 'FC Azul';
+const GOLDEN_CHAMPION_S1 = 'Real Rojo';
 
 test('una temporada completa se simula sin errores y cierra la temporada', () => {
   const state = newSeededGame();

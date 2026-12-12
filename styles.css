@@ -134,3 +134,9 @@ th { color: var(--muted); font-size: 0.85rem; text-align: left; }
 .inbox-item.unread { border-left: 4px solid #f2b705; background: rgba(242,183,5,.08); }
 .bar { height: 10px; background: rgba(255,255,255,.15); border-radius: 5px; overflow: hidden; }
 .bar-fill { height: 100%; background: #3fb36b; }
+
+.attr-grid { display: flex; flex-wrap: wrap; gap: 14px; margin: 8px 0 14px; }
+.attr-group { min-width: 160px; }
+.attr-group h5 { margin: 0 0 4px; }
+.attr { display: flex; justify-content: space-between; gap: 10px; font-size: 0.85rem; padding: 1px 0; }
+.attr-high { color: #5ee08a; } .attr-mid { color: #f0e6a0; } .attr-low { color: #e0a45e; } .attr-vlow { color: #e06c6c; }

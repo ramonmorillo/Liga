@@ -4,7 +4,8 @@ import { ensureLineupSlots, FORMATIONS, getCoachTacticalFit, playerScore } from 
 import { buildPlayerStatusBadge, computePlayerStatus, ensurePlayerStatus } from '../engine/playerStatus.js';
 import { ensureSpecificPosition } from '../engine/positions.js';
 import { getTeamOffers, isPlayerMarketEligible, isTransferWindowOpen } from '../engine/transfers.js';
-import { crestSvg, kitSvg, money, positionNames, teamBadge } from './renderers.js';
+import { playerCardView } from './playerCard.js';
+import { crestSvg, kitSvg, money, teamBadge } from './renderers.js';
 
 function clubHistoryBlock(state, team) {
   const entries = (state.history.clubSeasonStats?.[team.id] || []).slice(-5).reverse();
@@ -90,7 +91,6 @@ export function teamDetailView(state) {
       <td>${player.age}</td>
       <td>${player.nationality}</td>
       <td>${player.overall}</td>
-      <td>${player.potential}</td>
       <td>Hasta ${player.contractEndYear || '—'}</td>
       <td>${contractLeft} temp.</td>
       <td>${player.energy}/${player.form}/${player.morale}</td>
@@ -107,8 +107,8 @@ export function teamDetailView(state) {
 
   const squadTab = `<section class="card">
       <h3>Plantilla</h3>
-      ${selectedPlayer ? `<div class="player-focus"><strong>${selectedPlayer.name} ${selectedPlayer.surname}</strong><span class="tag">${selectedStatus.icon} ${selectedStatus.label}</span><span class="small">Posición ${selectedPlayer.specificPosition || selectedPlayer.position} (${positionNames[selectedPlayer.position]}) · Valor ${money(selectedPlayer.value)}</span></div>` : ''}
-      <div class="table-wrap"><table><thead><tr><th>Jugador</th><th>Estado</th><th>Pos</th><th>Edad</th><th>Nac.</th><th>Med</th><th>Pot</th><th>Contrato</th><th>Restante</th><th>E/F/M</th><th>Goles</th><th>Acciones</th></tr></thead><tbody>
+      ${selectedPlayer ? playerCardView(state, selectedPlayer, selectedStatus) : ''}
+      <div class="table-wrap"><table><thead><tr><th>Jugador</th><th>Estado</th><th>Pos</th><th>Edad</th><th>Nac.</th><th>Med</th><th>Contrato</th><th>Restante</th><th>E/F/M</th><th>Goles</th><th>Acciones</th></tr></thead><tbody>
       ${sorted.map(playerRow).join('')}
       </tbody></table></div>
     </section>`;
@@ -160,8 +160,8 @@ export function teamDetailView(state) {
     const incomingStatus = buildPlayerStatusBadge(incoming);
     return `<div class="swap-compare">
       <strong>Comparativa cambio</strong>
-      <div><span>Sale:</span> ${outgoing.name} ${outgoing.surname} · ${outgoing.specificPosition || outgoing.position} · Pot ${outgoing.potential} · ${outgoingStatus.label} · Energía ${outgoing.energy}</div>
-      <div><span>Entra:</span> ${incoming.name} ${incoming.surname} · ${incoming.specificPosition || incoming.position} · Pot ${incoming.potential} · ${incomingStatus.label} · Energía ${incoming.energy}</div>
+      <div><span>Sale:</span> ${outgoing.name} ${outgoing.surname} · ${outgoing.specificPosition || outgoing.position} · ${outgoingStatus.label} · Energía ${outgoing.energy}</div>
+      <div><span>Entra:</span> ${incoming.name} ${incoming.surname} · ${incoming.specificPosition || incoming.position} · ${incomingStatus.label} · Energía ${incoming.energy}</div>
     </div>`;
   };
   const coachFit = getCoachTacticalFit(team, team.lineup);

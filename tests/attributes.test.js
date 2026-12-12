@@ -54,3 +54,21 @@ test('un jugador rinde más en su posición que fuera de ella', () => {
   const keeper = players.find((p) => p.specificPosition === 'POR');
   assert.ok(positionRating(keeper.attrs, 'POR') > positionRating(keeper.attrs, 'DC') + 3);
 });
+
+test('ninguna vista de jugador muestra el potencial oculto', async () => {
+  const { teamDetailView } = await import('../modules/ui/teamViews.js');
+  const { playerCardView } = await import('../modules/ui/playerCard.js');
+  const { buildPlayerStatusBadge } = await import('../modules/engine/playerStatus.js');
+  state.selectedTeamId = state.userTeamId;
+  for (const tab of ['squad', 'lineup', 'economy', 'offers']) {
+    state.ui.teamDetailTab = tab;
+    const html = teamDetailView(state);
+    assert.doesNotMatch(html, />Pot</, `pestaña ${tab}`);
+    assert.doesNotMatch(html, /Pot \d/, `pestaña ${tab}`);
+  }
+  const player = state.firstDivision[0].squad[10];
+  player.potential = 987; // valor imposible: si aparece en pantalla, se detecta
+  const card = playerCardView(state, player, buildPlayerStatusBadge(player));
+  assert.ok(card.includes(player.surname));
+  assert.ok(!card.includes('987'));
+});

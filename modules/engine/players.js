@@ -4,7 +4,9 @@ import { allTeams, START_YEAR } from '../core/state.js';
 import { generateAttributes, overallFromAttrs } from './attributes.js';
 import { autoPickLineup } from './lineups.js';
 import { computePlayerStatus, ensurePlayerStatus } from './playerStatus.js';
+import { developPlayer, PERSONALITIES } from './progression.js';
 import { createSpecificPosition } from './positions.js';
+import { roundsForTeams } from './rules.js';
 
 function createContractEndYear(currentYear = START_YEAR) {
   return currentYear + randInt(1, 5);
@@ -40,6 +42,7 @@ export function createPlayer(teamId, idx, position, base, nonEuRemaining, age = 
     value,
     clause,
     nonEu: isNonEu,
+    personality: pick(PERSONALITIES),
     seasonGoals: 0,
     leagueGoals: 0,
     leagueMatches: 0,
@@ -118,13 +121,13 @@ export function ageAndEvolveSquads(state) {
 
   allTeams(state).forEach((team) => {
     const leftByContract = [];
+    const divisionRounds = roundsForTeams((team.division === 1 ? state.firstDivision : state.secondDivision).length);
     team.squad.forEach((player) => {
       player.age += 1;
       player.previousOverall = player.overall;
       player.previousForm = player.form;
       player.previousMorale = player.morale;
-      const growth = player.age < 24 ? randInt(0, 3) : player.age > 31 ? randInt(-3, 0) : randInt(-1, 1);
-      player.overall = Math.max(45, Math.min(player.potential, player.overall + growth));
+      developPlayer(player, player.leagueMatches / divisionRounds);
       if (player.age > 33 && random() < 0.18) player.retired = true;
       player.value = Math.max(150000, Math.round(player.overall * player.overall * 13000));
       player.clause = Math.round(player.value * randInt(3, 10));

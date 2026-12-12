@@ -9,7 +9,7 @@ Rama de trabajo: `fm-evolution`. Léete primero `CLAUDE.md`.
 |---|---|
 | 0 — Base técnica | ✅ Hecha (esta sesión) |
 | 1 — Identidad y carrera | 🔄 En curso: 1A ✅ · 1B ✅ · 1C ✅ · 1D ✅ (Fase 1 completa) |
-| 2 — Jugadores al estilo FM | ⏳ |
+| 2 — Jugadores al estilo FM | ✅ (ver riesgos de tamaño del guardado) |
 | 3 — Tácticas y motor de partido | ⏳ |
 | 4 — Día a día | ⏳ |
 | 5 — Mercado | ⏳ |
@@ -118,14 +118,18 @@ Interfaz (Chromium real): 11 pantallas, 2 temporadas completas con el botón, **
 - `STATE_VERSION` 16 y clave `liga-manager-fm-save-v16` (el estado gana `inbox`, `inboxCounter`, `board`).
 - **Comprobado:** `npm test` 46/46 (nuevo `tests/board.test.js`: objetivos monótonos con el prestigio y coherentes en ambas divisiones, confianza monótona y acotada, 2 temporadas con cierre de objetivo, bandeja acotada, ausencia de alert/confirm); ESLint limpio; `ui-smoke` 2 temporadas, 0 errores y 0 diálogos; flujo real en Chromium: «dar carta de libertad» → ventana de confirmación propia → aviso + mensaje en la bandeja (capturas revisadas).
 
-### Fase 2 — Jugadores al estilo FM
-*Decisión técnica [REC]: mantener `overall` como **valor derivado y cacheado** de los atributos y la posición, en vez de borrarlo. `overall` lo usan alineaciones, partido, fichajes, premios y vistas; así se migra por etapas sin reescribir todo a la vez.*
-- [ ] Atributos 1–20: técnicos, mentales, físicos y de portero. Posiciones y valoración por posición (`positionRating(player, position)`). **Nota:** las posiciones específicas ya existen (`positions.js`); reutilizar.
-- [ ] Potencial oculto (no visible para el usuario salvo informe de ojeador, Fase 5), personalidad básica, forma, moral, condición física y contrato (`contractEndYear` ya existe).
-- [ ] Progresión por edad, potencial, minutos jugados y entrenamiento (sustituye el crecimiento uniforme de `ageAndEvolveSquads`).
-- [ ] Ficha de jugador (UI).
-- [ ] Calidad media de cada club coherente con su prestigio.
-- (Aceptación: prueba estadística con semilla fija — la media de `overall` de las plantillas correlaciona con `prestige` (Spearman a fijar tras medir; objetivo orientativo ≥ 0,9 al inicio); a 20 temporadas simuladas los jóvenes de alto potencial crecen de media y los mayores de 32 decaen; atributos siempre en [1,20]; ninguna pantalla muestra `potential` oculto.)
+### Fase 2 — Jugadores al estilo FM ✅ HECHA (con límites; ver «Pendiente» y «Riesgos»)
+*Decisión técnica: `overall` se mantiene como **valor derivado y cacheado** de los atributos y la posición (`refreshOverall`), así alineaciones, partido, fichajes y premios no se tocan.*
+- [x] **Atributos 1–20** (`engine/attributes.js`): 24 (8 técnicos, 6 mentales, 6 físicos, 4 de portero), guardados como lista de enteros `player.attrs` (poco espacio). `positionRating(attrs, posiciónEspecífica)` con pesos por las 12 posiciones de `positions.js`; `overall = round(valoración × 5)`. Los jugadores nacen con atributos coherentes con su posición (los delanteros finalizan, los centrales marcan, los porteros paran).
+- [x] **Calidad del club coherente con su prestigio:** Spearman calidad media de plantilla vs prestigio ≥ 0,9 con los 42 clubes (prueba). [DATO medido] medias de plantilla ≈ fuerza del club (79,5 / 78,1 / … / 50,8).
+- [x] **Potencial oculto** (`player.potential`, escala de partido) que frena el crecimiento y se agota a los 29 años; **personalidad** básica (Profesional, Ambicioso, Leal, Temperamental, Despreocupado) que modula el crecimiento. **Forma, moral, condición (`energy`) y contrato** ya existían y se mantienen.
+- [x] **Progresión anual** (`engine/progression.js`) por edad y grupo de atributos, potencial, minutos jugados (partidos de liga / jornadas) y personalidad; sustituye el crecimiento uniforme. Pruebas: jóvenes de potencial alto crecen (>4 pts en 3 años), mayores de 32 decaen, el potencial frena, más minutos → más crecimiento, personalidad influye; 20 temporadas con 20+22 clubes: atributos siempre en [1,20], `overall` derivado, potencial ≥ overall.
+- [x] **Ficha de jugador** (`ui/playerCard.js`): atributos agrupados con colores, mejores 3 posiciones, personalidad, contrato, condición/forma/moral. **El potencial ya no se muestra en ninguna pantalla** (se quitó la columna «Pot» y los «Pot» de los cambios de alineación; prueba con un valor imposible).
+- `STATE_VERSION` 17, clave `liga-manager-fm-save-v17`. Cambia el consumo de azar (atributos y personalidad): `GOLDEN_CHAMPION_S1` sigue siendo «Real Rojo» (comprobado tras el cambio).
+- **Riesgos medidos [DATO]:**
+  - Guardado: 10 temporadas con 42 clubes = **2,93 M** (límite de prueba 3 M; cuota de localStorage ≈ 5,2 M); 20 temporadas ≈ 4,4 M. **Ya no hay margen para añadir más datos por jugador sin compactar** (p. ej. historial de forma, estadísticas por partido).
+  - Deflación: la media de `overall` de la liga baja de 65,6 a ≈ 61 en 20 temporadas (la versión anterior bajaba de 65,8 a 62,2). Se debe a que los canteranos entran con la fuerza del club −10. No afecta al orden entre clubes, pero conviene revisarlo en la calibración (Fase 3).
+- **Pendiente / limitaciones:** el **entrenamiento día a día** es de la Fase 4 (hoy solo influyen edad, potencial, minutos y personalidad); el motor de partido aún usa `overall` (no los atributos sueltos: Fase 3); fichajes de la IA siguen usando `potential` como criterio (es información interna del motor, no de la interfaz); jugadores con 18 años y 88 de media aparecen en clubes grandes (el reparto inicial es ±8 sobre la fuerza del club, sin correlación con la edad): pulir en la Fase 5.
 
 ### Fase 3 — Tácticas y motor de partido
 - [ ] Formaciones, roles por puesto, mentalidad, presión, línea defensiva, ritmo y anchura (extiende `lineups.js` y el `style` actual).
