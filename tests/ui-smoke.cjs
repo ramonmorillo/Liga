@@ -22,7 +22,7 @@ const server = http.createServer((req, res) => {
 
 (async () => {
   await new Promise((resolve) => server.listen(0, resolve));
-  const url = `http://localhost:${server.address().port}/index.html`;
+  const url = `http://localhost:${server.address().port}/index.html?sinintro`;
   const browser = await chromium.launch();
   const page = await browser.newPage();
   const errors = [];
