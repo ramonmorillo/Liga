@@ -1,4 +1,5 @@
-import { continentalRoundFormat, cupRoundFormat, euroRoundFormat, getRoundByEvent, getTournament, getTournamentSpec } from './tournamentSpecs.js';
+import { totalLeagueRounds } from './rules.js';
+import { continentalRoundFormat, euroRoundFormat, getRoundByEvent, getTournament, getTournamentSpec } from './tournamentSpecs.js';
 
 export function mapCompetitionLabel(event) {
   if (event.competitionId === 'league') return 'Liga';
@@ -8,7 +9,7 @@ export function mapCompetitionLabel(event) {
 }
 
 export function buildSeasonCalendar(state) {
-  const leagueRounds = (state.firstDivision.length - 1) * 2;
+  const leagueRounds = totalLeagueRounds(state);
   state.leagueMatchdays = leagueRounds;
 
   const entries = [];
@@ -63,9 +64,12 @@ export function buildSeasonCalendar(state) {
     });
   }
 
-  const attachRoundSet = (type, competitionId, label, format) => {
+  // Los anclajes de las copas internacionales están pensados para 30 jornadas: se escalan a la liga real.
+  // La Copa nacional ya trae anclajes calculados para la liga de esta partida (cupFormatFor).
+  const attachRoundSet = (type, competitionId, label, format, scale = true) => {
     format.forEach((roundConfig) => {
-      roundConfig.anchors.forEach((anchor, idx) => {
+      roundConfig.anchors.forEach((rawAnchor, idx) => {
+        const anchor = scale ? Math.round(((rawAnchor * leagueRounds) / 30) * 100) / 100 : rawAnchor;
         entries.push({
           anchor,
           order: type === 'cup' ? 1 : 2,
@@ -85,7 +89,7 @@ export function buildSeasonCalendar(state) {
     });
   };
 
-  attachRoundSet('cup', 'cup', 'Copa Nacional', cupRoundFormat);
+  attachRoundSet('cup', 'cup', 'Copa Nacional', getTournamentSpec('cup', state).roundFormat, false);
   if (state.season > 1) {
     attachRoundSet('international', 'continental2', 'Copa Continental', continentalRoundFormat);
     attachRoundSet('international', 'champions', 'Copa de Campeones', euroRoundFormat);
@@ -111,7 +115,7 @@ export function priorityByType(type) {
 }
 
 export function ensureTournamentCalendarEvents(state, key) {
-  const spec = getTournamentSpec(key);
+  const spec = getTournamentSpec(key, state);
   if (!spec) return;
   state.seasonCalendar = Array.isArray(state.seasonCalendar) ? state.seasonCalendar : [];
   const nextDate = () => (state.seasonCalendar.length ? Math.max(...state.seasonCalendar.map((event) => event.dateIndex || 0)) + 1 : 1);

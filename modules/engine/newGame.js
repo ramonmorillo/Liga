@@ -3,24 +3,33 @@ import { firstDivisionTeams } from '../../data/teams.js';
 import { competitions } from '../../data/trophies.js';
 import { bindRng, createRngState, freshSeed } from '../core/rng.js';
 import { CURRENT_STATE_VERSION, sortStandings, standingsFromTeams, START_YEAR } from '../core/state.js';
+import { DEFAULT_RULES, roundsForTeams } from './rules.js';
 import { setupTeam } from './clubs.js';
 import { createFreeCoachProfile } from './coaches.js';
 import { generateDoubleRoundRobin } from './scheduler.js';
 
-export function createNewGame(seed = freshSeed()) {
+/**
+ * Crea una partida. `options` permite cambiar los clubes (listas en bruto como las de data/) y las reglas;
+ * por defecto usa los datos de data/ y DEFAULT_RULES.
+ */
+export function createNewGame(seed = freshSeed(), options = {}) {
+  const rules = { ...DEFAULT_RULES, ...(options.rules || {}) };
+  const firstRaw = options.firstDivisionTeams || firstDivisionTeams;
+  const secondRaw = options.secondDivisionTeams || secondDivisionTeams;
   const rng = createRngState(seed);
   bindRng({ rng });
-  const firstDivision = firstDivisionTeams.map((team, idx) => setupTeam(team, idx, 1));
-  const secondDivision = secondDivisionTeams.map((team, idx) => setupTeam(team, idx, 2));
+  const firstDivision = firstRaw.map((team, idx) => setupTeam(team, idx, 1));
+  const secondDivision = secondRaw.map((team, idx) => setupTeam(team, idx, 2));
 
   const state = {
     version: CURRENT_STATE_VERSION,
     rng,
+    rules,
     calendarVersion: 4,
     season: 1,
     year: START_YEAR,
     currentMatchday: 1,
-    maxMatchday: (firstDivision.length - 1) * 2,
+    maxMatchday: Math.max(roundsForTeams(firstDivision.length), roundsForTeams(secondDivision.length)),
     winterWindowOpened: false,
     firstDivision,
     secondDivision,
@@ -57,6 +66,7 @@ export function createNewGame(seed = freshSeed()) {
       financialEvents: [],
       internationalPalmares: {},
       finalStandingsBySeason: [],
+      pastMatches: {},
       leagueTopScorerWinners: [],
     },
     prizeLedger: {},

@@ -1,4 +1,4 @@
-export const CURRENT_STATE_VERSION = 13;
+export const CURRENT_STATE_VERSION = 14;
 
 export const START_YEAR = 2026;
 
@@ -39,6 +39,6 @@ export function contractSeasonsLeft(player, currentYear) {
 export function validateState(raw) {
   if (!raw || typeof raw !== 'object') return null;
   if (raw.version !== CURRENT_STATE_VERSION) return null;
-  if (!raw.firstDivision || !raw.secondDivision || !raw.rng) return null;
+  if (!raw.firstDivision || !raw.secondDivision || !raw.rng || !raw.rules) return null;
   return raw;
 }

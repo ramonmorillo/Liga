@@ -8,7 +8,7 @@ Rama de trabajo: `fm-evolution`. Léete primero `CLAUDE.md`.
 | Fase | Estado |
 |---|---|
 | 0 — Base técnica | ✅ Hecha (esta sesión) |
-| 1 — Identidad y carrera | 🔄 En curso: 1A ✅ · 1B, 1C, 1D pendientes |
+| 1 — Identidad y carrera | 🔄 En curso: 1A ✅ · 1B ✅ · 1C, 1D pendientes |
 | 2 — Jugadores al estilo FM | ⏳ |
 | 3 — Tácticas y motor de partido | ⏳ |
 | 4 — Día a día | ⏳ |
@@ -48,9 +48,9 @@ Interfaz (Chromium real): 11 pantallas, 2 temporadas completas con el botón, **
 ### Límites del diseño que condicionan la Fase 1 (todos verificados en el código)
 - **L1** El equipo del usuario es `firstDivision[0]` (`engine/newGame.js`, `userTeamId`). Varias partes del motor ya usan `userTeamId`, así que cambiarlo es viable.
 - **L2** Ascensos/descensos y tamaño de ligas fijos a 16 equipos: `seasonClose.js` usa `slice(0, 2)`, `slice(-2)`, `slice(0, 14)`, `slice(2)`. La Copa toma 16 equipos de Primera (`tournaments.js:48`, `tournamentSpecs.js` `slots: 16`).
-- **L3** El calendario usa **posiciones absolutas** (`anchors: [4]`, `[9]`, `[14,15]`, `[19]`…) pensadas para 30 jornadas de liga. Con 20 equipos (38 jornadas) las copas quedarían amontonadas al principio. Hay que derivarlas de la longitud de la liga.
-- **L4** El número de jornadas se calcula **solo** con Primera (`buildSeasonCalendar`: `(n-1)*2`) y Segunda se juega en las mismas fechas. Segunda con 22 equipos tiene 42 jornadas > 38 de Primera: **sobrarían 4 jornadas sin jugar**. Hoy Segunda tiene 8 equipos, por eso no se nota.
-- **L5** Si el usuario elige un club de Segunda, no juega la Copa (solo entran equipos de Primera).
+- **L3** ✅ (1B) El calendario usa **posiciones absolutas** (`anchors: [4]`, `[9]`, `[14,15]`, `[19]`…) pensadas para 30 jornadas de liga. Con 20 equipos (38 jornadas) las copas quedarían amontonadas al principio. Hay que derivarlas de la longitud de la liga.
+- **L4** ✅ (1B) El número de jornadas se calcula **solo** con Primera (`buildSeasonCalendar`: `(n-1)*2`) y Segunda se juega en las mismas fechas. Segunda con 22 equipos tiene 42 jornadas > 38 de Primera: **sobrarían 4 jornadas sin jugar**. Hoy Segunda tiene 8 equipos, por eso no se nota.
+- **L5** ✅ (1B) Si el usuario elige un club de Segunda, no juega la Copa (solo entran equipos de Primera).
 - **L6** Las competiciones "europeas" y las ligas extranjeras son **inventadas** (`europe.js`, nombres como "Copa Estelar Dorada"). Siguen siendo válidas con la restricción 3.
 
 ### Deuda técnica
@@ -64,8 +64,8 @@ Interfaz (Chromium real): 11 pantallas, 2 temporadas completas con el botón, **
 
 ## 3. Preguntas para el jugador (decisiones de diseño sin resolver — no las he inventado)
 
-1. **Ascensos y descensos.** Hoy 2 directos. En España son 3 (2 directos + playoff entre 3-6.º). ¿Mantener 2/2 simple, pasar a 3/3 directos, o reproducir el playoff?
-2. **Copa.** ¿Solo equipos de Primera y Segunda (42) con sorteo directo, o formato real con equipos de categorías inferiores (no tendríamos esos clubes)? Impacta L2/L5.
+1. ✅ **Ascensos y descensos — DECIDIDO (por recomendación, a petición del jugador):** 3 ascensos y 3 descensos directos, sin playoff. Configurable en `state.rules.promotions`. Reabrir si se quiere el playoff real.
+2. ✅ **Copa — DECIDIDO (por recomendación):** la juegan Primera y Segunda juntas (`state.rules.cupDivisions`), con cuadro de potencia de 2 y los equipos de mayor prestigio exentos de la 1.ª ronda cuando faltan equipos. No se incluyen categorías inferiores (no tenemos esos clubes).
 3. **Competiciones europeas.** ¿Mantener las inventadas actuales o usar nombres reales (Champions, Europa League)? Los nombres de competiciones también son marca; **[REC]** mantener inventadas y decirlo en la ayuda.
 4. **Clubes extranjeros.** ¿Siguen ficticios? (Ahora sí.)
 5. **Muerte súbita del mánager.** Si la confianza de la directiva llega a cero, ¿hay despido y fin de partida, o solo aviso y "oferta de otro club"?
@@ -89,12 +89,15 @@ Interfaz (Chromium real): 11 pantallas, 2 temporadas completas con el botón, **
 - **Decisiones:** (a) `_externalTournamentTeams` **se sigue guardando** (0,16 M): regenerarlo al cargar consumiría azar en otro momento y rompería la reproducibilidad. (b) El detalle de partidos de temporadas pasadas se pierde a propósito: ninguna pantalla lo consulta [DATO: grep de `matchArchive`]. Si una fase futura quiere "historial de enfrentamientos", basta el registro compacto. (c) Umbral 3 M elegido con margen sobre los ~5,2 M de cuota medidos, porque la Fase 2 añadirá atributos por jugador (+tamaño). Si se queda corto: IndexedDB (Fase 6).
 - **Pendiente [INTERP]:** el crecimiento residual viene de `firstDivision`/`secondDivision` (historiales por club), `europeExternal.history` e `history.*`. Vigilar con `savesize.test.js` al añadir datos por jugador en la Fase 2.
 
-**1B — Divisiones y calendario configurables (prerrequisito de 1C; L2–L5)**
-- [ ] Parámetros de liga en datos/estado: nº de equipos por división, ascensos, descensos (según respuesta a Pregunta 1).
-- [ ] `seasonClose.js` sin números fijos; `buildSeasonCalendar` calcula jornadas **por división** y deriva los anclajes de copas/Europa de la longitud real.
-- [ ] Segunda con más jornadas que Primera se juega entera.
-- [ ] Copa que admite equipos de ambas divisiones (según Pregunta 2).
-- (Aceptación: pruebas con 20/22 equipos *ficticios* de relleno: 3 temporadas simuladas, todas las jornadas jugadas, nº de equipos por división constante, clasificaciones coherentes, la copa y Europa caen repartidas a lo largo del calendario.)
+**1B — Divisiones y calendario configurables (prerrequisito de 1C; L2–L5) ✅ HECHO**
+- [x] `engine/rules.js` + `state.rules = { promotions, cupDivisions }` (por defecto 3 y `['d1','d2']`); `createNewGame(seed, { firstDivisionTeams, secondDivisionTeams, rules })` acepta clubes y reglas propios.
+- [x] `seasonClose.js` sin números fijos (ya no `slice(0,14)`, etc.). El calendario dura lo que la división más larga (`totalLeagueRounds`): con 20 y 22 equipos son 42 jornadas y Primera descansa las 4 últimas. Las copas internacionales escalan sus anclajes a la liga real; la Copa nacional usa `cupFormatFor(tamañoCuadro, jornadas)` (cuadro de 64 = Treintaidosavos…Final, semifinal a doble partido).
+- [x] Copa de ambas divisiones: 42 equipos → cuadro de 64, 22 exentos (los de mayor prestigio), 10 partidos en la 1.ª ronda, 43 partidos en total; un club de Segunda puede ganarla.
+- [x] Pruebas `tests/leagues.test.js` (8): 20/22 equipos durante 3 temporadas con todas las jornadas jugadas (380 y 462 partidos), tamaños constantes, 3 ascensos/descensos intercambiados bien, formato y reparto de la Copa; y que la prueba falla si el calendario se calcula solo con Primera (comprobado saboteándolo).
+- **Evidencia de no regresión** [DATO]: con las reglas antiguas (`promotions: 2`, Copa solo de Primera) y los clubes actuales, el hash del estado tras 2 temporadas + 20 fechas (semilla 42, sin `rules`/`version`) es **idéntico** al de antes del cambio (`7e815f064892a588`).
+- **Descubierto y arreglado en este bloque (ampliación de 1A):** con **42 clubes** el guardado de 10 temporadas pesaba 4,79 M caracteres (cuota ≈ 5,2 M). Ahora: partidos de temporadas cerradas como **tuplas cortas** en `history.pastMatches[temporada]` (fuera de `matchArchive`), `matchdaySummaries` limitado a 12 (solo se lee el último) y reintento de emergencia que vacía el detalle de la temporada en curso sin borrar los partidos. Resultado: **2,88 M a 10 temporadas con 42 clubes** (1,24 M en la 1.ª; ≈ +0,17 M/temporada; **extrapolación [INTERP]: ~4,5 M a 20 temporadas**, al límite). Prueba `savesize.test.js` con 20/22 equipos. **Vigilar en la Fase 2** (atributos por jugador).
+- `STATE_VERSION` 14 y clave `liga-manager-fm-save-v14` (el estado gana `rules` e `history.pastMatches`).
+- Limitaciones conocidas: las categorías inferiores no existen; las eliminatorias de la Copa a partido único se deciden en prórroga/penaltis como antes; el calendario sigue siendo "1 evento por fecha" (la Copa no coincide con jornadas de liga).
 
 **1C — Clubes reales y nueva partida**
 - [ ] `data/clubs.js`: 20 clubes de Primera y 22 de Segunda con `name`, `shortName`, `colors:[c1,c2]`, `prestige`, `budget`, `strength` (estimaciones ajustables, marcadas como tales). Sin escudos ni imágenes.
@@ -164,3 +167,4 @@ Interfaz (Chromium real): 11 pantallas, 2 temporadas completas con el botón, **
 | Fecha | Cambio | `GOLDEN_CHAMPION_S1` (semilla 42) |
 |---|---|---|
 | Fase 0 | RNG con semilla + reestructuración (comportamiento equivalente) | Real Rojo |
+| 1B | Reglas por defecto 3 ascensos/descensos y Copa de Primera+Segunda (cambia el consumo de azar de la Copa); con reglas antiguas hash idéntico | Real Rojo (sin cambio) |
