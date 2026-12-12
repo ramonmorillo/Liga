@@ -85,7 +85,7 @@ export function matchEventIcon(type) {
   return '<span class="event-icon neutral">•</span>';
 }
 
-export function eventLabel(event) {
+function eventLabel(event) {
   const label = event.type === 'penalty' ? 'Penalti'
     : event.type === 'ownGoal' ? 'Autogol'
       : event.type === 'yellow' ? 'Amarilla'

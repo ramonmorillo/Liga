@@ -6,7 +6,7 @@ import { addNews } from './news.js';
 
 const coachStyles = ['posesión ofensiva', 'bloque medio', 'pressing intenso', 'transiciones rápidas', 'defensa táctica'];
 
-export function coachId() {
+function coachId() {
   return uid('coach');
 }
 

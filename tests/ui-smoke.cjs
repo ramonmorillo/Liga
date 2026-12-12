@@ -1,0 +1,67 @@
+// Humo de interfaz (OPCIONAL, no forma parte de `npm test`).
+// Levanta un servidor estático propio, abre el juego en Chromium, recorre todas las pantallas,
+// simula una temporada completa con el botón "Simular fecha" y falla si aparece algún error en la consola.
+// Requiere Playwright instalado (solo herramienta de desarrollo, el juego no lo necesita):
+//   node tests/ui-smoke.cjs [temporadas=1] [captura.png]
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+const ROOT = path.resolve(__dirname, '..');
+const SEASONS = Number(process.argv[2] || 1);
+const SHOT = process.argv[3] || '';
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
+
+const server = http.createServer((req, res) => {
+  const file = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]).replace(/^\/$/, '/index.html'));
+  if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end('no'); return; }
+  res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
+  fs.createReadStream(file).pipe(res);
+});
+
+(async () => {
+  await new Promise((resolve) => server.listen(0, resolve));
+  const url = `http://localhost:${server.address().port}/index.html`;
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  const errors = [];
+  let alerts = 0;
+  page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) errors.push(`[${m.type()}] ${m.text()}`); });
+  page.on('pageerror', (e) => errors.push(`[pageerror] ${e.message}`));
+  page.on('response', (r) => { if (r.status() >= 400) errors.push(`[http ${r.status()}] ${r.url()}`); });
+  page.on('dialog', async (d) => { alerts += 1; await d.accept(); });
+
+  const visitAllViews = async () => {
+    const labels = await page.$$eval('#main-nav button', (b) => b.map((x) => x.textContent.trim()));
+    for (const label of labels) {
+      await page.click(`#main-nav button:has-text("${label}")`);
+      if ((await page.textContent('#view-root')).trim().length < 20) errors.push(`[vista vacía] ${label}`);
+    }
+    return labels.length;
+  };
+
+  await page.goto(url);
+  await page.waitForSelector('#view-root *');
+  const views = await visitAllViews();
+  const startSeason = await page.textContent('#season-label');
+  let clicks = 0;
+  for (let target = 1; target <= SEASONS; target += 1) {
+    const before = await page.textContent('#season-label');
+    while ((await page.textContent('#season-label')) === before) {
+      await page.click('#main-nav button:first-child');
+      await page.click('[data-action="simulate"]');
+      clicks += 1;
+      if (clicks > 400 * SEASONS) { errors.push('[bucle] la temporada no termina'); break; }
+    }
+  }
+  await visitAllViews();
+  await page.click('#main-nav button:first-child');
+  if (SHOT) await page.screenshot({ path: SHOT });
+  const endSeason = await page.textContent('#season-label');
+  await browser.close();
+  server.close();
+
+  console.log(JSON.stringify({ views, clicks, alerts, startSeason, endSeason, errors: [...new Set(errors)] }, null, 2));
+  process.exit(errors.length ? 1 : 0);
+})().catch((e) => { console.error(e); server.close(); process.exit(2); });

@@ -11,7 +11,7 @@ const styleMap = {
   'Juego físico': { attack: 0.97, control: 0.94 },
 };
 
-export const r = (min, max) => random() * (max - min) + min;
+const r = (min, max) => random() * (max - min) + min;
 const ri = (min, max) => Math.floor(r(min, max + 1));
 
 function buildMetrics(team, lineup, homeFactor = 1) {
