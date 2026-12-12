@@ -11,7 +11,7 @@ import { ensureSponsorshipState, generateSponsorshipOffers, payRecurringSponsors
 import { updateBoard } from './board.js';
 import { runWeek } from './training.js';
 import { ensureSeasonSetup } from './tournaments.js';
-import { runAiTransferWindow } from './transfers.js';
+import { runAiTransferWindow } from './marketAI.js';
 
 export function simulateMatchday(state) {
   bindRng(state); // cada punto de entrada usa el azar de SU partida

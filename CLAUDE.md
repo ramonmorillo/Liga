@@ -7,7 +7,7 @@ Juego de gestión de fútbol en el navegador: JavaScript puro con módulos ES, s
 Se publica como carpeta estática (GitHub Pages). Usuario final: un chico de 15 años que juega a Football Manager.
 Quien encarga el trabajo **no es programador**: explica las decisiones en lenguaje claro y no des nada por terminado sin haberlo comprobado.
 
-Estado actual: **Fases 0, 1, 2, 3 y 4 terminadas**. Hoja de ruta y tareas pendientes en `ROADMAP.md`. Rama de trabajo: `fm-evolution`.
+Estado actual: **Fases 0, 1, 2, 3, 4 y 5 terminadas**. Hoja de ruta y tareas pendientes en `ROADMAP.md`. Rama de trabajo: `fm-evolution`.
 
 ## Cómo ejecutar
 ```bash
@@ -39,8 +39,9 @@ No hay ciclos de importación (comprobado al cerrar la Fase 0).
 | Orquestación de temporada | `season.js` (simulateMatchday, initializeSeasonStructures), `dateRunner.js` (qué se juega en cada fecha), `seasonClose.js` (cierre: ascensos/descensos, premios, palmarés, nueva temporada) |
 | Calendario y competiciones | `rules.js` (state.rules: ascensos, equipos de la Copa, jornadas de liga), `calendar.js`, `scheduler.js` (liga ida/vuelta), `league.js` (jugar fecha de liga, clasificación), `cups.js` (eliminatorias), `tournaments.js` (alta/inventario de torneos), `tournamentSpecs.js` (formatos y alias; la Copa es dinámica: `cupFormatFor`), `europe.js` (ligas extranjeras simuladas), `europeSlots.js`, `externalTeams.js` |
 | Partido | `match.js` (fachada `simulateMatch`), `matchEngine.js` (motor por eventos: perfiles por atributos, ocasiones/xG, tarjetas, lesiones; constantes `K` de calibración; el generador `rand` se pasa explícito), `tactics.js`, `narration.js` (texto SIN azar), `liveMatch.js` (partido en directo del usuario), `attendance.js`, `matchRecord.js` (archivo de partidos), `lineups.js`, `positions.js`, `playerStatus.js` (lesiones, tendencia) |
+| Mercado | `transfers.js` (legalidad y ejecución del traspaso, cláusula), `offers.js` (ofertas/contraofertas), `marketAI.js` (mercado IA), `contracts.js` (carta de libertad, renovación), `valuation.js` (valor, salario orientativo, precio pedido), `scouting.js` (franja pública vs informes con error; `team.staff.scouting`, `team.scoutReports`, `team.scoutQuota`) |
 | Día a día | `training.js` (cada fecha = semana de entrenamiento: `runWeek` recupera/gasta condición, moral, forma, lesiones por carga; `team.training/staff/trainLog/lastResult`, `player.minutesWeek`; `trainingBoost` alimenta `progression.js`) |
-| Club | `board.js` (objetivos de la directiva y confianza del mánager), `inbox.js` (bandeja de mensajes), `archive.js` (al cerrar temporada pasa los partidos a tuplas cortas en `history.pastMatches`), `coaches.js`, `sponsorships.js`, `finance.js` (premios, libro de movimientos), `transfers.js` (mercado), `news.js`, `history.js`, `awards.js` |
+| Club | `board.js` (objetivos de la directiva y confianza del mánager), `inbox.js` (bandeja de mensajes), `archive.js` (al cerrar temporada pasa los partidos a tuplas cortas en `history.pastMatches`), `coaches.js`, `sponsorships.js`, `finance.js` (premios, libro de movimientos), `news.js`, `history.js`, `awards.js` |
 
 ### Flujo de una fecha
 `app.js` → `simulateMatchday(state)` (`season.js`) → `simulateDateByEvent` (`dateRunner.js`) → `playLeagueDate` (`league.js`) o `playTournamentEvent` (`cups.js`) → `simulateMatch` (`match.js`).
@@ -59,7 +60,7 @@ Las partidas de otra versión **se ignoran** (no hay migraciones). Clave de loca
 3. Clubes reales **solo con nombre, nombre corto y dos colores**; nada de escudos, logos ni imágenes de marca. Jugadores, entrenadores y directivos **siempre inventados** (generados con `data/names.js`).
 4. El motor (`core/` + `engine/`) es JS puro, sin DOM ni `window`/`localStorage`/`alert`. Ejecutable en Node. Una prueba lo vigila.
 5. **Todo el azar pasa por `core/rng.js`** (mulberry32, estado en `state.rng`). Prohibido `Math.random`, `Date.now`, `new Date()`, `performance.now` fuera de `rng.js`. Una prueba lo vigila. La misma semilla debe dar la misma temporada.
-6. Ningún archivo de más de ~400 líneas (la prueba tolera 410). Si crece, se divide. Hoy el más grande es `engine/transfers.js` (404): dividirlo en la Fase 5.
+6. Ningún archivo de más de ~400 líneas (la prueba tolera 410). Si crece, se divide. Hoy el más grande ronda las 320 líneas (`matchEngine.js`).
 7. Partida guardada con clave y versión propias; no escribir migraciones.
 
 ## Reglas del RNG (importante, es fácil romperlas)
@@ -83,7 +84,7 @@ Las partidas de otra versión **se ignoran** (no hay migraciones). Clave de loca
 - Importes en `modules/`: rutas relativas con extensión `.js`. Un export solo si otro archivo lo usa.
 - Las vistas devuelven strings HTML a partir de `state`; no guardan nada en el DOM. Estado de interfaz (pestañas, selección) en `state.ui`/`state.selected*` (deuda: separarlo en la Fase 6).
 - Nada de números fijos de liga (16 equipos, 2 ascensos…): usa `state.rules` y `rules.js`. Para probar con otros tamaños: `createNewGame(seed, { firstDivisionTeams, secondDivisionTeams, rules, userTeamId, managerName, clubsReviewed })` y `tests/helpers.js` (`fillerClubs`).
-- Jugador: `attrs` (lista de 24 enteros, orden de `ATTRIBUTES`), `overall` = DERIVADO (usa `refreshOverall(player)` si tocas `attrs`), `potential` = OCULTO (nunca en la interfaz, salvo ojeador de la Fase 5), `personality`.
+- Jugador: `attrs` (lista de 24 enteros, orden de `ATTRIBUTES`), `overall` = DERIVADO (usa `refreshOverall(player)` si tocas `attrs`), `potential` = OCULTO (en la interfaz solo como estrellas con error vía ojeador), `personality`.
 - Datos de clubes: `{ name, style, profile, prestige, budget, strength, colors:[c1,c2] }`. Prestigio/presupuesto/fuerza reales son **estimaciones ajustables**, no datos oficiales.
 
 ## Antes de dar algo por terminado

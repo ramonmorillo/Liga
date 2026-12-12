@@ -4,7 +4,10 @@ import { addInbox, markAllRead } from '../engine/inbox.js';
 import { autoPickLineup, swapLineupPlayer } from '../engine/lineups.js';
 import { simulateMatchday } from '../engine/season.js';
 import { acceptSponsorOffer, rejectSponsorOffer } from '../engine/sponsorships.js';
-import { createTransferOffer, releasePlayer, resolveTransferOffer } from '../engine/transfers.js';
+import { releasePlayer, renewContract } from '../engine/contracts.js';
+import { requestScoutReport } from '../engine/scouting.js';
+import { payReleaseClause } from '../engine/transfers.js';
+import { createTransferOffer, resolveTransferOffer } from '../engine/offers.js';
 import { confirmDialog, notify, toast } from './dialogs.js';
 import { bindLiveActions } from './liveActions.js';
 import { views } from './nav.js';
@@ -197,6 +200,28 @@ export function bindViewActions({ app, root, repaint }) {
         Number(button.dataset.amount),
       );
       notify(app, 'Mercado', result);
+      repaint();
+    });
+  });
+
+  root.querySelectorAll('[data-action="pay-clause"]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      if (!(await confirmDialog('¿Pagar la cláusula completa? El club vendedor no puede negarse.'))) return;
+      notify(app, 'Mercado', payReleaseClause(app.state, button.dataset.seller, app.state.userTeamId, button.dataset.player));
+      repaint();
+    });
+  });
+
+  root.querySelectorAll('[data-action="renew-contract"]').forEach((button) => {
+    button.addEventListener('click', () => {
+      notify(app, 'Contratos', renewContract(app.state, button.dataset.team, button.dataset.player, 2));
+      repaint();
+    });
+  });
+
+  root.querySelectorAll('[data-action="scout-report"]').forEach((button) => {
+    button.addEventListener('click', () => {
+      notify(app, 'Ojeadores', requestScoutReport(app.state, button.dataset.player));
       repaint();
     });
   });

@@ -17,13 +17,14 @@ const TRAIN_COST = { baja: 2, media: 5, alta: 9 };
 /** Cuerpo técnico: calidad 1–100 (preparación física, técnica, porteros) según el prestigio del club. */
 export function createStaff(raw) {
   const base = 32 + raw.prestige * 0.62;
-  return { fitness: Math.round(base + randInt(-7, 7)), technical: Math.round(base + randInt(-7, 7)), goalkeeping: Math.round(base + randInt(-7, 7)) };
+  return { fitness: Math.round(base + randInt(-7, 7)), technical: Math.round(base + randInt(-7, 7)), goalkeeping: Math.round(base + randInt(-7, 7)), scouting: Math.round(base + randInt(-7, 7)) };
 }
 
 /** Rellena lo que falte (partidas guardadas antes de la Fase 4). No usa azar si el club ya tiene cuerpo técnico. */
 export function ensureTraining(team) {
   team.training = { focus: STYLE_FOCUS[team.style] || 'equilibrado', intensity: 'media', ...team.training };
   team.staff = team.staff || createStaff(team);
+  team.staff.scouting ??= Math.round(32 + team.prestige * 0.62);
   team.trainLog = team.trainLog || { weeks: 0, 'Físicos': 0, 'Técnicos': 0, 'Mentales': 0, 'Portero': 0 };
   return team.training;
 }

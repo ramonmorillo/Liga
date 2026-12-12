@@ -12,7 +12,7 @@ Rama de trabajo: `fm-evolution`. Léete primero `CLAUDE.md`.
 | 2 — Jugadores al estilo FM | ✅ (ver riesgos de tamaño del guardado) |
 | 3 — Tácticas y motor de partido | ✅ (calibración provisional) |
 | 4 — Día a día | ✅ (ver limitaciones) |
-| 5 — Mercado | ⏳ |
+| 5 — Mercado | ✅ (ver limitaciones) |
 | 6 — Pulido | ⏳ |
 
 ## 1. Fase 0 — qué se hizo, con qué evidencia
@@ -70,6 +70,7 @@ Interfaz (Chromium real): 11 pantallas, 2 temporadas completas con el botón, **
 4. **Clubes extranjeros.** ¿Siguen ficticios? (Ahora sí.)
 5. ⏳ **PROVISIONAL (sin respuesta; ver 1D):** hoy solo aviso, sin despido. **Muerte súbita del mánager.** Si la confianza de la directiva llega a cero, ¿hay despido y fin de partida, o solo aviso y "oferta de otro club"?
 6. **Dificultad.** ¿Un único nivel o selector (afecta presupuesto inicial, tolerancia de la directiva, IA de fichajes)?
+10. **Salarios y masa salarial.** Hoy los clubes no pagan sueldos (solo hay presupuesto, patrocinios y premios). ¿Quieres que cada jugador cobre un sueldo anual y que el presupuesto/ingresos se reequilibren? Afecta a toda la economía; no la he tocado.
 7. **Granularidad del tiempo.** Hoy 1 "fecha" = 1 evento. ¿Seguimos así hasta la Fase 6 o se prefiere ya calendario por días con semanas de entrenamiento? (Afecta a la Fase 4.)
 8. **Plantilla.** ¿Tamaño máximo (hoy 30) y mínimo (hoy 18) y reglas de extracomunitarios (hoy máx. 3) se mantienen? Son reglas inventadas del juego, no las reales.
 9. **Revisión de la lista de clubes.** ¿Quién valida la lista de Primera/Segunda de la temporada que se quiera simular (ver 1C)?
@@ -173,12 +174,29 @@ Interfaz (Chromium real): 11 pantallas, 2 temporadas completas con el botón, **
 
 **Limitaciones [INCERTIDUMBRE]:** (1) no hay promesas a jugadores; los «líderes» son solo un modificador simple de moral. (2) La mejora por entrenamiento se aplica al cerrar la temporada, no semana a semana. (3) El staff es fijo (no se contrata ni mejora). (4) La alineación del usuario no rota sola: solo recibe aviso; un lesionado titular del usuario no se sustituye automáticamente. (5) Parámetros (coste de energía, recuperación, riesgos) son estimaciones mías, no datos reales. (6) `STATE_VERSION` sin cambios (17): las partidas antiguas cargan y rellenan entrenamiento/staff al jugar.
 
-### Fase 5 — Mercado
-- [ ] Ojeadores con informes de **precisión variable** (error dependiente de la calidad del ojeador; el atributo real nunca se muestra exacto).
-- [ ] Valor de mercado según atributos, edad, contrato y posición; masa salarial y presupuesto (hoy `value`/`clause` se calculan con `overall²`).
-- [ ] Negociación (traspaso, cesión, cláusulas, salario), renovaciones y fichajes de la IA coherentes con presupuesto y plantilla.
-- [ ] Dividir `engine/transfers.js` (404 líneas): ofertas / valoración / contratos.
-- (Aceptación: tras 10 temporadas ningún club con presupuesto negativo no explicado, plantillas dentro de límites, distribución de valores razonable; informe de ojeador con error medible y reproducible con semilla.)
+### Fase 5 — Mercado ✅
+**Hecho**
+- `engine/transfers.js` (404 líneas) dividido en: `transfers.js` (reglas de legalidad, ejecución única del traspaso `completeTransfer`, pago de cláusula; antes había dos copias casi iguales), `offers.js` (ofertas y contraofertas), `marketAI.js` (mercado de los clubes IA), `contracts.js` (carta de libertad y renovación), `valuation.js`, `scouting.js`. Ningún archivo supera ~320 líneas. Código muerto eliminado (`getMarketPlayers`).
+- **Valor de mercado** (`valuation.js`): valoración², con factores de edad, contrato restante (más barato con contrato corto), posición y, en menores de 24, un peso del potencial oculto. Se usa al crear jugadores y cada cierre de temporada (tras renovar). Salario orientativo `wageFor` ≈ 7 % del valor (solo informativo).
+- **Ojeadores** (`team.staff.scouting`, mostrado en el panel de entrenamiento): de jugadores de otros clubes la interfaz ya no enseña la valoración exacta ni los atributos, sino una **franja pública** (`70-79`). El usuario pide informes (cupo `6 + calidad/10` por temporada): valoración estimada con error (σ = `max(0,8; (100−calidad)·0,08)`), margen mostrado (±) y potencial en estrellas (1–5, también con error). El error se sortea una vez y se guarda: no se puede promediar repitiendo. El potencial real nunca se muestra.
+- **Negociación**: el club IA acepta si la oferta llega a su precio (`askingPrice`: más caro con estrellas, más barato con jugador veterano o contrato corto), **contraoferta** si ofreces ≥ 85 % de ese precio (el usuario puede aceptar o retirar), rechaza si es menos. **Pagar la cláusula** (el vendedor no puede negarse). **Renovación** pedida por el usuario (1–4 temporadas, prima = 4 % del valor por temporada): el jugador la rechaza si su moral es < 45 (usa la moral de la Fase 4).
+- La IA nunca deja su caja por debajo de 3 M al fichar; ofertas IA↔IA con contraoferta se resuelven al precio pedido si hay dinero.
+
+**Evidencia [DATO]**
+- `npm test`: 80/80 (7 nuevas en `tests/market.test.js`: monotonía del valor; error de ojeador medido —excelente < 2 puntos de media, malo > 2,5— y reproducible con semilla; cupo y un solo informe por jugador y temporada; aceptar/contraoferta/rechazo; cláusula y presupuesto; renovación con moral baja; **10 temporadas con 20+22 clubes sin presupuestos negativos y con plantillas entre 18 y 30**).
+- Mercado IA: ≈ 11 traspasos por temporada entre 42 clubes (3 temporadas: 34 traspasos, 24 ofertas rechazadas).
+- `ui-smoke` 2 temporadas: 0 errores; en Chromium la ficha de un jugador rival muestra solo la franja y, tras «Pedir informe», «≈82 (±3) · ★★★★☆».
+- Guardado de 10 temporadas con 42 clubes: **2,92 M caracteres** (límite 3 M; margen estrecho, ver riesgos). Benchmark ≈ 132 ms/temporada.
+- Cambio de azar: el campeón de la semilla 42 pasa a ser «FC Verde» (el ojeador de cada club consume azar al crearse).
+
+**Limitaciones [INCERTIDUMBRE]**
+1. Solo la ficha del jugador y la tabla de plantilla ocultan la valoración exacta de rivales; otras pantallas (alineaciones de partido, goleadores) aún muestran datos reales.
+2. Los informes dan valoración y potencial, no atributo a atributo.
+3. El salario no se descuenta del presupuesto (no existía masa salarial en el juego; ver pregunta 10). La «masa salarial» del roadmap queda sin implementar.
+4. No hay cesiones, ni cláusulas negociables, ni agentes libres con búsqueda: solo traspaso, cláusula y renovación. La IA no hace contraofertas hacia el usuario como vendedor (acepta/rechaza él).
+5. Todos los factores (edad, posición, 7 % de salario, 85 % de contraoferta) son **estimaciones mías**, no datos de mercado real.
+6. El tamaño del guardado (2,92 M) está cerca del límite de 3 M: la Fase 6 debe compactar más (p. ej. historial de movimientos).
+7. En una prueba de 10 temporadas un club llegó a 0,16 M de presupuesto (sin llegar a negativo): la economía de la IA es ajustada.
 
 ### Fase 6 — Pulido
 - [ ] Interfaz estilo FM: barra lateral, tablas ordenables, avance por días/semanas con botón "Continuar", uso en móvil (probar a 390 px de ancho), ayuda dentro del juego.

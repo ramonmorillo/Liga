@@ -8,6 +8,7 @@ import { developPlayer, PERSONALITIES } from './progression.js';
 import { resetTrainingLog, trainingBoost } from './training.js';
 import { createSpecificPosition } from './positions.js';
 import { roundsForTeams } from './rules.js';
+import { marketValue } from './valuation.js';
 
 function createContractEndYear(currentYear = START_YEAR) {
   return currentYear + randInt(1, 5);
@@ -23,7 +24,8 @@ export function createPlayer(teamId, idx, position, base, nonEuRemaining, age = 
   const attrs = generateAttributes(specificPosition, target);
   const overall = overallFromAttrs(attrs, specificPosition);
   const potential = Math.max(overall, Math.min(95, overall + randInt(1, 9)));
-  const value = Math.max(250000, Math.round(overall * overall * 13500 + randInt(-220000, 220000)));
+  const contractEndYear = createContractEndYear(currentYear);
+  const value = Math.max(250000, Math.round(marketValue({ overall, potential, age, position }, contractEndYear - currentYear) + randInt(-220000, 220000)));
   const clause = Math.round(value * randInt(3, 9));
 
   return {
@@ -48,7 +50,7 @@ export function createPlayer(teamId, idx, position, base, nonEuRemaining, age = 
     leagueGoals: 0,
     leagueMatches: 0,
     seasonConceded: 0,
-    contractEndYear: createContractEndYear(currentYear),
+    contractEndYear,
     history: { seasons: 0, clubs: [], goals: 0, titles: [] },
     previousOverall: overall,
     previousForm: null,
@@ -131,8 +133,6 @@ export function ageAndEvolveSquads(state) {
       player.previousMorale = player.morale;
       developPlayer(player, player.leagueMatches / divisionRounds, boost);
       if (player.age > 33 && random() < 0.18) player.retired = true;
-      player.value = Math.max(150000, Math.round(player.overall * player.overall * 13000));
-      player.clause = Math.round(player.value * randInt(3, 10));
       player.history.seasons += 1;
       player.history.goals += player.seasonGoals;
       ensurePlayerStatus(player);
@@ -155,6 +155,8 @@ export function ageAndEvolveSquads(state) {
           });
         }
       }
+      player.value = marketValue(player, Math.max(0, (player.contractEndYear || state.year) - state.year));
+      player.clause = Math.round(player.value * randInt(3, 10));
     });
 
     resetTrainingLog(team);

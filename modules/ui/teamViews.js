@@ -4,7 +4,9 @@ import { TACTIC_LABELS, TACTIC_OPTIONS, ensureTactics } from '../engine/tactics.
 import { ensureLineupSlots, FORMATIONS, getCoachTacticalFit, playerScore } from '../engine/lineups.js';
 import { buildPlayerStatusBadge, computePlayerStatus, ensurePlayerStatus } from '../engine/playerStatus.js';
 import { ensureSpecificPosition } from '../engine/positions.js';
-import { getTeamOffers, isPlayerMarketEligible, isTransferWindowOpen } from '../engine/transfers.js';
+import { getTeamOffers } from '../engine/offers.js';
+import { getReport, publicTier } from '../engine/scouting.js';
+import { isPlayerMarketEligible, isTransferWindowOpen } from '../engine/transfers.js';
 import { playerCardView } from './playerCard.js';
 import { trainingPanel } from './trainingView.js';
 import { crestSvg, kitSvg, money, teamBadge } from './renderers.js';
@@ -61,7 +63,11 @@ export function teamDetailView(state) {
   if (!team) return '<section class="card"><p>Equipo no encontrado.</p></section>';
   team.squad.forEach((player) => ensureSpecificPosition(player, team.id));
 
-  const sorted = [...team.squad].sort((a, b) => b.overall - a.overall);
+  const isOwnTeam = team.id === state.userTeamId;
+  const userTeam = getTeamById(state, state.userTeamId);
+  const POS_ORDER = { POR: 0, DEF: 1, MED: 2, DEL: 3 };
+  // De clubes ajenos no se ordena por valoración real (sería filtrarla): por posición y edad.
+  const sorted = [...team.squad].sort(isOwnTeam ? (a, b) => b.overall - a.overall : (a, b) => POS_ORDER[a.position] - POS_ORDER[b.position] || a.age - b.age);
   const avgAttendance = team.stadium.seasonHomeMatches ? Math.round(team.stadium.seasonAttendanceTotal / team.stadium.seasonHomeMatches) : 0;
   const financeRows = (team.financialHistory || []).slice(0, 8);
   const marketRows = (team.marketHistory || []).slice(0, 12);
@@ -81,6 +87,11 @@ export function teamDetailView(state) {
   ensureLineupSlots(team);
   const lineupSlots = team.lineup?.starterSlots || [];
 
+  const ratingCell = (player) => {
+    if (isOwnTeam) return player.overall;
+    const report = getReport(userTeam, player.id);
+    return report ? `≈${report.overall}±${report.margin}` : publicTier(player.overall);
+  };
   const playerRow = (player) => {
     ensureSpecificPosition(player, team.id);
     const status = buildPlayerStatusBadge(player);
@@ -92,7 +103,7 @@ export function teamDetailView(state) {
       <td>${player.specificPosition || player.position}</td>
       <td>${player.age}</td>
       <td>${player.nationality}</td>
-      <td>${player.overall}</td>
+      <td>${ratingCell(player)}</td>
       <td>Hasta ${player.contractEndYear || '—'}</td>
       <td>${contractLeft} temp.</td>
       <td>${player.energy}/${player.form}/${player.morale}</td>
@@ -109,7 +120,7 @@ export function teamDetailView(state) {
 
   const squadTab = `<section class="card">
       <h3>Plantilla</h3>
-      ${selectedPlayer ? playerCardView(state, selectedPlayer, selectedStatus) : ''}
+      ${selectedPlayer ? playerCardView(state, selectedPlayer, selectedStatus, userTeam) : ''}
       <div class="table-wrap"><table><thead><tr><th>Jugador</th><th>Estado</th><th>Pos</th><th>Edad</th><th>Nac.</th><th>Med</th><th>Contrato</th><th>Restante</th><th>E/F/M</th><th>Goles</th><th>Acciones</th></tr></thead><tbody>
       ${sorted.map(playerRow).join('')}
       </tbody></table></div>
@@ -201,32 +212,38 @@ export function teamDetailView(state) {
   const honoursTab = clubHistoryBlock(state, team);
   const incomingOffers = getTeamOffers(state, team.id);
   const playersInMarket = team.squad.filter((player) => isPlayerMarketEligible(player, state.year));
-  const userTeam = getTeamById(state, state.userTeamId);
   const isSellerUserTeam = team.id === state.userTeamId;
   const canBidFromUserTeam = userTeam && userTeam.id !== team.id && isTransferWindowOpen(state);
   const offersTab = `<section class="card">
       <h3>Mercado del club</h3>
-      <p class="small">Ventana actual: ${isTransferWindowOpen(state) ? state.transferWindow : 'cerrado'}.</p>
-      <div class="table-wrap"><table><thead><tr><th>Jugador</th><th>Pos</th><th>Edad</th><th>Valor</th><th>Contrato</th><th>Ofertas</th><th>Acciones</th></tr></thead><tbody>
+      <p class="small">Ventana actual: ${isTransferWindowOpen(state) ? state.transferWindow : 'cerrado'}. Los clubes piden su precio: si ofreces algo menos (hasta un 15 %), contraofertan.</p>
+      <div class="table-wrap"><table><thead><tr><th>Jugador</th><th>Pos</th><th>Edad</th><th>Valoración</th><th>Valor</th><th>Cláusula</th><th>Contrato</th><th>Ofertas</th><th>Acciones</th></tr></thead><tbody>
       ${playersInMarket.map((player) => {
     const playerOffers = incomingOffers.filter((offer) => offer.playerId === player.id);
-    const offerList = playerOffers.map((offer) => `${offer.buyerTeamName}: ${money(offer.amount)} (${offer.status})`).join('<br>');
+    const offerList = playerOffers.map((offer) => `${offer.buyerTeamName}: ${money(offer.amount)} (${offer.status}${offer.status === 'counter' ? ` · piden ${money(offer.counterAmount)}` : ''})`).join('<br>');
     const bestAmount = Math.round(player.value * 1.08);
+    const open = playerOffers.filter((offer) => ['pending', 'counter'].includes(offer.status));
+    const userOpen = open.find((offer) => offer.buyerTeamId === state.userTeamId);
     return `<tr>
           <td>${player.name} ${player.surname}</td>
           <td>${player.specificPosition || player.position}</td>
           <td>${player.age}</td>
+          <td>${ratingCell(player)}</td>
           <td>${money(player.value)}</td>
+          <td>${money(player.clause)}</td>
           <td>Hasta ${player.contractEndYear || '—'}</td>
           <td>${offerList || '<span class="small">Sin ofertas</span>'}</td>
           <td>
-            ${canBidFromUserTeam ? `<button class="btn" data-action="make-offer" data-seller="${team.id}" data-player="${player.id}" data-amount="${bestAmount}">Ofertar ${money(bestAmount)}</button>` : ''}
-            ${playerOffers.filter((offer) => offer.status === 'pending').map((offer) => isSellerUserTeam
+            ${canBidFromUserTeam && !userOpen ? `<button class="btn" data-action="make-offer" data-seller="${team.id}" data-player="${player.id}" data-amount="${bestAmount}">Ofertar ${money(bestAmount)}</button>
+            <button class="btn" data-action="pay-clause" data-seller="${team.id}" data-player="${player.id}">Pagar cláusula</button>` : ''}
+            ${userOpen?.status === 'counter' ? `<button class="btn primary" data-action="accept-offer" data-offer="${userOpen.id}">Aceptar ${money(userOpen.counterAmount)}</button><button class="btn danger" data-action="reject-offer" data-offer="${userOpen.id}">Retirar</button>` : ''}
+            ${isSellerUserTeam ? `<button class="btn" data-action="renew-contract" data-team="${team.id}" data-player="${player.id}">Renovar 2 temp.</button>` : ''}
+            ${open.filter((offer) => offer.status === 'pending').map((offer) => isSellerUserTeam
       ? `<button class="btn primary" data-action="accept-offer" data-offer="${offer.id}">Aceptar</button><button class="btn danger" data-action="reject-offer" data-offer="${offer.id}">Rechazar</button>`
-      : `<span class="small">${offer.status === 'pending' ? 'Pendiente (IA)' : offer.status}</span>`).join('')}
+      : `<span class="small">Pendiente (IA)</span>`).join('')}
           </td>
         </tr>`;
-  }).join('') || '<tr><td colspan="7">No hay jugadores en mercado para este club.</td></tr>'}
+  }).join('') || '<tr><td colspan="9">No hay jugadores en mercado para este club.</td></tr>'}
       </tbody></table></div>
     </section>`;
 
