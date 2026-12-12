@@ -22,6 +22,7 @@ node tests/ui-smoke.cjs 1   # OPCIONAL: abre el juego en Chromium, simula 1 temp
 
 ## Arquitectura
 ```
+assets/                            intro-rm-sports.mp4 (intro del autor; la reproduce ui/intro.js, `?sinintro` la omite).
 index.html, styles.css, app.js     Entrada del navegador. app.js = estado de la app + pintado + botones globales (sin alert/confirm: usa ui/dialogs.js).
 data/                              Datos estáticos: clubs.js (clubes REALES, borrador 20+22 pendiente de revisión; solo nombre/colores), teams.js y secondDivision.js (ficticios = modo de pruebas; el motor y las pruebas los usan por defecto), names.js (nombres generados), trophies.js
 modules/core/                      Base sin dependencias del motor: rng.js, state.js (utilidades de estado/versión), save.js (guardado puro)

@@ -3,6 +3,7 @@ import { unreadCount } from './modules/engine/inbox.js';
 import { initializeSeasonStructures } from './modules/engine/season.js';
 import { bindViewActions } from './modules/ui/actions.js';
 import { confirmDialog, toast } from './modules/ui/dialogs.js';
+import { playIntro } from './modules/ui/intro.js';
 import { renderNav, views } from './modules/ui/nav.js';
 import { defaultSetup } from './modules/ui/newGameView.js';
 import { render } from './modules/ui/render.js';
@@ -76,4 +77,5 @@ document.getElementById('import-file').addEventListener('change', async (event) 
   event.target.value = '';
 });
 
-repaint();
+repaint(); // la partida se pinta debajo mientras suena la intro
+playIntro();

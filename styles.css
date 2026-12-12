@@ -154,3 +154,9 @@ th { color: var(--muted); font-size: 0.85rem; text-align: left; }
 .attr-group h5 { margin: 0 0 4px; }
 .attr { display: flex; justify-content: space-between; gap: 10px; font-size: 0.85rem; padding: 1px 0; }
 .attr-high { color: #5ee08a; } .attr-mid { color: #f0e6a0; } .attr-low { color: #e0a45e; } .attr-vlow { color: #e06c6c; }
+
+/* Intro de RM Sports */
+.intro-overlay { position: fixed; inset: 0; z-index: 1000; background: #000; display: grid; place-items: center; transition: opacity 0.35s; }
+.intro-overlay.intro-out { opacity: 0; }
+.intro-overlay video { width: 100%; height: 100%; object-fit: contain; }
+.intro-controls { position: absolute; right: 1rem; bottom: 1rem; display: flex; gap: 0.5rem; }
