@@ -9,7 +9,7 @@ import { getReport, publicTier } from '../engine/scouting.js';
 import { isPlayerMarketEligible, isTransferWindowOpen } from '../engine/transfers.js';
 import { playerCardView } from './playerCard.js';
 import { trainingPanel } from './trainingView.js';
-import { crestSvg, kitSvg, money, teamBadge } from './renderers.js';
+import { crestSvg, kitSvg, money, posBadge, ratingChip, teamBadge } from './renderers.js';
 
 function clubHistoryBlock(state, team) {
   const entries = (state.history.clubSeasonStats?.[team.id] || []).slice(-5).reverse();
@@ -88,9 +88,9 @@ export function teamDetailView(state) {
   const lineupSlots = team.lineup?.starterSlots || [];
 
   const ratingCell = (player) => {
-    if (isOwnTeam) return player.overall;
+    if (isOwnTeam) return ratingChip(player.overall);
     const report = getReport(userTeam, player.id);
-    return report ? `≈${report.overall}±${report.margin}` : publicTier(player.overall);
+    return report ? ratingChip(report.overall, `≈${report.overall}±${report.margin}`) : ratingChip(Math.floor(player.overall / 10) * 10 + 5, publicTier(player.overall));
   };
   const playerRow = (player) => {
     ensureSpecificPosition(player, team.id);
@@ -100,7 +100,7 @@ export function teamDetailView(state) {
     return `<tr>
       <td><button class="btn" data-action="player-detail" data-player="${player.id}">${player.name} ${player.surname}</button></td>
       <td>${status.icon} ${status.label}</td>
-      <td>${player.specificPosition || player.position}</td>
+      <td>${posBadge(player)}</td>
       <td>${player.age}</td>
       <td>${player.nationality}</td>
       <td>${ratingCell(player)}</td>
@@ -226,7 +226,7 @@ export function teamDetailView(state) {
     const userOpen = open.find((offer) => offer.buyerTeamId === state.userTeamId);
     return `<tr>
           <td>${player.name} ${player.surname}</td>
-          <td>${player.specificPosition || player.position}</td>
+          <td>${posBadge(player)}</td>
           <td>${player.age}</td>
           <td>${ratingCell(player)}</td>
           <td>${money(player.value)}</td>
@@ -257,13 +257,14 @@ export function teamDetailView(state) {
       <select data-action="formation" data-team="${team.id}">${Object.keys(FORMATIONS).map((f) => `<option value="${f}" ${team.lineup.formation === f ? 'selected' : ''}>${f}</option>`).join('')}</select></p>
       <div class="form-row">${Object.keys(TACTIC_OPTIONS).map((key) => `<label>${TACTIC_LABELS[key]} <select data-action="tactic" data-team="${team.id}" data-key="${key}">${TACTIC_OPTIONS[key].map((value) => `<option value="${value}" ${ensureTactics(team)[key] === value ? 'selected' : ''}>${value}</option>`).join('')}</select></label>`).join('')}</div>
       ${trainingPanel(team, team.id === state.userTeamId)}
-      <button class="btn" data-action="set-user-team" data-team="${team.id}">Controlar este equipo</button>
+      ${isOwnTeam ? '' : `<button class="btn" data-action="set-user-team" data-team="${team.id}">Controlar este equipo</button>`}
       <button class="btn" data-action="auto-team-lineup" data-team="${team.id}">Alineación óptima</button>
       <button class="btn danger" data-action="dismiss-coach" data-team="${team.id}" ${team.coach ? '' : 'disabled'}>Cesar entrenador</button>
-      <h4>Entrenadores libres</h4>
+      <details class="fold"><summary>Entrenadores libres</summary>
       <div class="table-wrap"><table><thead><tr><th>Nombre</th><th>Nac.</th><th>Estilo</th><th>Nivel</th><th>Coste anual</th><th></th></tr></thead><tbody>
       ${freeCoaches.map((coach) => `<tr><td>${coach.name}</td><td>${coach.nationality || 'España'}</td><td>${coach.style}</td><td>${coach.rating}</td><td>${money(coach.salary || 0)}</td><td><button class="btn" data-action="hire-coach" data-team="${team.id}" data-coach="${coach.id}" ${team.coach ? 'disabled' : ''}>Contratar</button></td></tr>`).join('') || '<tr><td colspan="6">No hay técnicos libres.</td></tr>'}
       </tbody></table></div>
+      </details>
       <div class="kit-row"><div><h5>Primera</h5>${kitSvg(team.kits.primary, 72, team.sponsorship?.currentSponsor || '')}</div><div><h5>Segunda</h5>${kitSvg(team.kits.away, 72, team.sponsorship?.currentSponsor || '')}</div></div>
       <div class="tabs">${tabs.map((tab) => `<button class="btn ${activeTab === tab.key ? 'primary' : ''}" data-action="team-tab" data-tab="${tab.key}">${tab.label}</button>`).join('')}</div>
     </section>

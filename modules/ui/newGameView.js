@@ -1,47 +1,89 @@
 import { CLUBS_DRAFT_SEASON, realFirstDivision, realSecondDivision } from '../../data/clubs.js';
 import { firstDivisionTeams } from '../../data/teams.js';
 import { secondDivisionTeams } from '../../data/secondDivision.js';
+import { crestSvg } from './renderers.js';
+import { themeColors } from './theme.js';
 import { escapeHtml } from './viewHelpers.js';
 
 export function clubSets() {
   return {
-    real: { label: `Clubes reales (borrador ${CLUBS_DRAFT_SEASON}, pendiente de revisión)`, d1: realFirstDivision, d2: realSecondDivision, reviewed: false },
-    fictional: { label: 'Clubes ficticios (modo de pruebas)', d1: firstDivisionTeams, d2: secondDivisionTeams, reviewed: true },
+    real: { label: `Clubes reales (borrador ${CLUBS_DRAFT_SEASON})`, d1: realFirstDivision, d2: realSecondDivision, reviewed: false },
+    fictional: { label: 'Clubes ficticios', d1: firstDivisionTeams, d2: secondDivisionTeams, reviewed: true },
   };
 }
 
 export function defaultSetup() {
-  return { set: 'real', division: 1, clubId: 'd1-1', manager: 'Mánager', seed: '' };
+  return { set: 'real', division: 1, clubId: null, manager: 'Mánager', seed: '' };
 }
 
-function clubRows(list, division, selectedId) {
-  return list.map((club, idx) => {
-    const id = `d${division}-${idx + 1}`;
-    return `<tr>
-      <td><input type="radio" name="club" value="${id}" ${id === selectedId ? 'checked' : ''} aria-label="${escapeHtml(club.name)}" /></td>
-      <td><span class="swatch" style="background:${club.colors[0]};border:2px solid ${club.colors[1]}"></span> ${escapeHtml(club.name)}</td>
-      <td>${club.prestige}</td><td>${club.budget} M</td><td>${club.strength}</td>
-    </tr>`;
-  }).join('');
+/** Dificultad orientativa según la fuerza del club dentro de su división (1 = más fácil). */
+function challenge(club, list) {
+  const rank = [...list].sort((a, b) => b.strength - a.strength).findIndex((c) => c === club) / Math.max(1, list.length - 1);
+  if (rank <= 0.25) return { stars: 1, label: 'Favorito' };
+  if (rank <= 0.6) return { stars: 2, label: 'Equilibrado' };
+  if (rank <= 0.85) return { stars: 3, label: 'Reto' };
+  return { stars: 4, label: 'Desafío' };
 }
 
-export function newGameView(setup, canCancel = false) {
+const meter = (label, value, max, text) => `<div class="meter"><span>${label}</span><div class="bar"><div class="bar-fill" style="width:${Math.max(6, Math.min(100, (value / max) * 100))}%"></div></div><b>${text}</b></div>`;
+
+function clubCard(club, id, list, selected) {
+  const [c1, c2] = themeColors(club.colors);
+  const level = challenge(club, list);
+  return `<button class="club-card ${selected ? 'selected' : ''}" data-club="${id}" style="--club:${c1};--club2:${c2}" aria-pressed="${selected}">
+    <span class="club-card-crest">${crestSvg({ name: club.name, colors: club.colors, crest: { symbol: club.shortName?.[0] } }, 64)}</span>
+    <strong>${escapeHtml(club.name)}</strong>
+    <span class="small">${escapeHtml(club.style)} · ${'★'.repeat(level.stars)}${'☆'.repeat(4 - level.stars)} ${level.label}</span>
+    ${meter('Prestigio', club.prestige, 90, club.prestige)}
+    ${meter('Dinero', club.budget, 130, `${club.budget} M`)}
+    ${meter('Plantilla', club.strength - 45, 40, club.strength)}
+  </button>`;
+}
+
+/** Pantalla «Selecciona tu club». */
+export function selectClubView(setup, canCancel = false) {
   const sets = clubSets();
   const current = sets[setup.set];
   const list = setup.division === 1 ? current.d1 : current.d2;
-  return `<section class="card new-game">
-    <h2>Nueva partida</h2>
-    <p>Elige tu club y empieza. Prestigio, presupuesto y fuerza son <strong>estimaciones</strong> del juego, no datos oficiales.</p>
-    <div class="form-row">
-      <label>Tu nombre de mánager <input id="ng-manager" type="text" maxlength="40" value="${escapeHtml(setup.manager)}" /></label>
-      <label>Clubes <select id="ng-set">${Object.entries(sets).map(([key, item]) => `<option value="${key}" ${key === setup.set ? 'selected' : ''}>${item.label}</option>`).join('')}</select></label>
-      <label>División <select id="ng-division"><option value="1" ${setup.division === 1 ? 'selected' : ''}>Primera (${current.d1.length})</option><option value="2" ${setup.division === 2 ? 'selected' : ''}>Segunda (${current.d2.length})</option></select></label>
-      <label>Semilla (opcional) <input id="ng-seed" type="text" value="${escapeHtml(setup.seed)}" placeholder="vacía = al azar" /></label>
+  const chosen = setup.clubId ? list[Number(setup.clubId.split('-')[1]) - 1] : null;
+  const cards = list.map((club, idx) => clubCard(club, `d${setup.division}-${idx + 1}`, list, `d${setup.division}-${idx + 1}` === setup.clubId)).join('');
+  return `<div class="select-screen">
+    <header class="select-head">
+      <button class="btn" data-action="cancel-new-game">← Volver</button>
+      <div><h1>Selecciona tu club</h1><p class="small">Elige el equipo que vas a dirigir. Prestigio, dinero y plantilla son <strong>estimaciones</strong> del juego, no datos oficiales.</p></div>
+    </header>
+    <div class="select-tools">
+      <div class="segmented" role="tablist">
+        <button class="seg ${setup.division === 1 ? 'active' : ''}" data-division="1">Primera (${current.d1.length})</button>
+        <button class="seg ${setup.division === 2 ? 'active' : ''}" data-division="2">Segunda (${current.d2.length})</button>
+      </div>
+      <label class="small">Clubes <select id="ng-set">${Object.entries(sets).map(([key, item]) => `<option value="${key}" ${key === setup.set ? 'selected' : ''}>${item.label}</option>`).join('')}</select></label>
     </div>
-    <table class="table"><thead><tr><th></th><th>Club</th><th>Prestigio</th><th>Presupuesto</th><th>Fuerza</th></tr></thead>
-      <tbody id="ng-clubs">${clubRows(list, setup.division, setup.clubId)}</tbody></table>
     ${current.reviewed ? '' : '<p class="review-note">⚠ LISTA PENDIENTE DE REVISIÓN: la composición de las ligas está escrita de memoria y puede no estar al día.</p>'}
-    <button class="btn primary" data-action="start-game">Empezar partida</button>
-    ${canCancel ? '<button class="btn" data-action="cancel-new-game">Cancelar</button>' : ''}
-  </section>`;
+    <div class="club-grid">${cards}</div>
+    <footer class="select-bar">
+      <label>Tu nombre de mánager <input id="ng-manager" type="text" maxlength="40" value="${escapeHtml(setup.manager)}" /></label>
+      <details class="advanced"><summary>Opciones avanzadas</summary><label>Semilla (opcional) <input id="ng-seed" type="text" value="${escapeHtml(setup.seed)}" placeholder="vacía = al azar" /></label></details>
+      <button class="btn cta" data-action="start-game" ${chosen ? '' : 'disabled'}>${chosen ? `Dirigir al ${escapeHtml(chosen.name)} ▶` : 'Selecciona un club'}</button>
+    </footer>
+  </div>`;
+}
+
+/** Pantalla de inicio. `save` = resumen de la partida guardada o null. */
+export function titleView(save) {
+  return `<div class="title-screen">
+    <div class="title-lights" aria-hidden="true"></div>
+    <div class="title-pitch" aria-hidden="true"></div>
+    <div class="title-box">
+      <p class="title-kicker">RM SPORTS presenta</p>
+      <h1 class="title-logo">LIGA<span>MANAGER</span></h1>
+      <p class="title-sub">Dirige a tu club. Ficha, entrena, elige tu once y llévalo a la gloria.</p>
+      <div class="title-menu">
+        ${save ? `<button class="btn cta big" data-action="title-continue">▶ Continuar<small>${escapeHtml(save)}</small></button>` : ''}
+        <button class="btn ${save ? '' : 'cta'} big" data-action="title-new">${save ? '🆕 Nueva partida' : '▶ Empezar'}</button>
+        <button class="btn big" data-action="title-help">❓ Cómo se juega</button>
+      </div>
+      <p class="small title-foot">Juego no oficial · sin escudos ni jugadores reales</p>
+    </div>
+  </div>`;
 }

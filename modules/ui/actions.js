@@ -10,6 +10,7 @@ import { payReleaseClause } from '../engine/transfers.js';
 import { createTransferOffer, resolveTransferOffer } from '../engine/offers.js';
 import { confirmDialog, notify, toast } from './dialogs.js';
 import { bindLiveActions } from './liveActions.js';
+import { recentResults } from './dashboardData.js';
 import { views } from './nav.js';
 
 /** Simula una fecha, o varias si `maxDates` > 1: se detiene al acabar la temporada o cuando llega un mensaje nuevo a la bandeja. */
@@ -20,8 +21,10 @@ function runSimulation(app, repaint, maxDates = 1) {
     output = simulateMatchday(app.state);
   }
   if (output.done) app.view = views.endSeason;
-  else app.view = views.calendar;
-  const text = output.summary ? `${output.message}. Partido destacado: ${output.summary.bigMatch}` : output.message;
+  else if (app.view !== views.dashboard) app.view = views.matchday;
+  const mine = recentResults(app.state, 1)[0];
+  const mineText = mine && mine.matchday >= app.state.currentMatchday - 1 ? ` Tu partido: ${mine.home ? 'en casa' : 'fuera'} ${mine.gf}-${mine.ga}.` : '';
+  const text = output.summary ? `${output.message}.${mineText} Partido destacado: ${output.summary.bigMatch}` : output.message;
   if (output.done || /bloqueado/i.test(output.message)) addInbox(app.state, { type: 'temporada', title: 'Temporada', text });
   toast(text, !/bloqueado/i.test(output.message));
   repaint();
@@ -43,6 +46,12 @@ export function bindViewActions({ app, root, repaint }) {
     markAllRead(app.state);
     repaint();
   });
+  root.querySelectorAll('[data-go]').forEach((button) => button.addEventListener('click', () => {
+    if (button.dataset.own) app.state.selectedTeamId = app.state.userTeamId;
+    app.view = button.dataset.go;
+    repaint();
+    window.scrollTo(0, 0);
+  }));
   root.querySelectorAll('[data-action="inbox-go"]').forEach((button) => {
     button.addEventListener('click', () => {
       app.view = button.dataset.view;

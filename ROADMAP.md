@@ -220,6 +220,15 @@ Interfaz (Chromium real): 11 pantallas, 2 temporadas completas con el botón, **
 4. No he probado en un móvil real ni en Safari: solo Chromium con 390 px de ancho.
 5. Siguen sin respuesta las preguntas 3–10 de §3.
 
+### Rediseño de la interfaz (tras la Fase 6) ✅
+Petición del autor: pantallas más atractivas, botón de inicio, «Selecciona tu club» y una dinámica más sencilla.
+- **Flujo nuevo:** intro → **pantalla de inicio** (Empezar / Continuar con resumen de la partida / Nueva partida / Cómo se juega) → **Selecciona tu club** (tarjetas con escudo, colores del club, barras de prestigio/dinero/plantilla y dificultad orientativa; pestañas Primera/Segunda; botón «Dirigir al …») → juego.
+- **Menú simple:** de 16 pantallas sueltas a 7 secciones (Inicio, Mi club, Partidos, Competiciones, Mercado, Bandeja, Más) con pestañas secundarias; «Más» es un menú de tarjetas (Historia, Palmarés, Fin de temporada, Ayuda, Exportar/Importar, Menú principal, Nueva partida).
+- **Inicio del juego:** tarjeta grande con «Tu próximo partido» (escudos, rival, posición) y los botones Jugar fecha / Mi partido en directo / Continuar; debajo, clasificación centrada en tu club, directiva, forma (últimos 5 resultados), estado de la plantilla (lesionados/cansados) y novedades. Tras jugar una fecha se queda en Inicio y el aviso incluye tu resultado.
+- **Estilo:** tema oscuro con los colores de TU club (variables `--club`/`--club2`, `ui/theme.js`, con filtro de colores demasiado claros u oscuros), tarjetas con relieve, botones grandes, etiquetas de posición y valoración por color, tablas con filas alternas y tu club resaltado, controles oscuros, menú inferior/lateral deslizable en móvil.
+- **Evidencia:** `npm test` 83/83; `ui-smoke` 2 temporadas, 0 errores, 0 desbordes a 390 px, recorre también las pestañas secundarias; capturas revisadas (inicio, selección, inicio del juego, Mi club, Mercado; escritorio y móvil).
+- **Limitaciones [INCERTIDUMBRE]:** las pantallas internas (Mi club, calendario, partidos, historia) tienen el estilo nuevo pero la **estructura** de siempre (Mi club sigue siendo denso); el fondo de la pantalla de inicio es CSS, no una imagen; no probado en móvil real/Safari; la dificultad de cada club es una estimación (fuerza relativa en su división).
+
 ## 5. Registro de cambios del motor (para el golden y la calibración)
 | Fecha | Cambio | `GOLDEN_CHAMPION_S1` (semilla 42) |
 |---|---|---|

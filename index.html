@@ -3,35 +3,33 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Liga Manager v3</title>
+    <meta name="theme-color" content="#080c18" />
+    <title>Liga Manager</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <div class="app-shell">
-      <aside class="sidebar">
-        <h1>Liga Manager v3</h1>
-        <nav id="main-nav" class="nav"></nav>
-        <div class="sidebar-actions">
-          <button id="btn-new-game" class="btn danger">Nueva partida</button>
-          <button id="btn-export" class="btn">Exportar partida JSON</button>
-          <label class="btn file-btn">
-            Importar partida JSON
-            <input id="import-file" type="file" accept="application/json" />
-          </label>
+    <div id="screen-root"></div>
+    <div id="game-shell" hidden>
+      <header class="game-head">
+        <div class="gh-row">
+          <div class="gh-club"><span id="gh-crest"></span><div><strong id="gh-club-name"></strong><span class="small" id="gh-manager"></span></div></div>
+          <div class="gh-meta">
+            <span class="pill accent" id="season-label"></span>
+            <span class="pill" id="matchday-label"></span>
+            <span class="pill" id="budget-label"></span>
+            <span class="pill" id="status-label"></span>
+          </div>
         </div>
-      </aside>
+        <nav id="main-nav" class="nav" aria-label="Secciones"></nav>
+      </header>
       <main class="content">
-        <header class="topbar">
-          <span id="season-label"></span>
-          <span id="matchday-label"></span>
-          <span id="status-label"></span>
-        </header>
-        <div id="save-warning" class="save-warning" role="alert" hidden>⚠ No se pudo guardar la partida (almacenamiento lleno). Usa «Exportar partida JSON» para no perder el progreso.</div>
+        <div id="save-warning" class="save-warning" role="alert" hidden>⚠ No se pudo guardar la partida (almacenamiento lleno). Usa «Exportar partida» en «Más» para no perder el progreso.</div>
         <div id="review-banner" class="review-banner" role="status" hidden>⚠ LISTA PENDIENTE DE REVISIÓN — los clubes son un borrador escrito de memoria. Ver «Ayuda».</div>
-        <div id="toast" class="toast" role="status" hidden></div>
         <section id="view-root"></section>
       </main>
     </div>
+    <div id="toast" class="toast" role="status" hidden></div>
+    <input id="import-file" type="file" accept="application/json" hidden />
     <script type="module" src="app.js"></script>
   </body>
 </html>

@@ -3,7 +3,7 @@ import { getTeamById } from '../core/state.js';
 import { pendingOffers } from '../engine/offers.js';
 import { getReport, publicTier } from '../engine/scouting.js';
 import { isTransferWindowOpen, listMarketPlayers } from '../engine/transfers.js';
-import { money } from './renderers.js';
+import { money, posBadge, ratingChip } from './renderers.js';
 import { escapeHtml } from './viewHelpers.js';
 
 const SORTS = {
@@ -23,12 +23,12 @@ export function marketView(state) {
   const options = (items, current) => items.map(([value, label]) => `<option value="${value}" ${value === current ? 'selected' : ''}>${label}</option>`).join('');
   const rows = list.map(({ player, team }) => {
     const report = getReport(userTeam, player.id);
-    const rating = report ? `≈${report.overall}±${report.margin}` : publicTier(player.overall);
+    const rating = report ? ratingChip(report.overall, `≈${report.overall}±${report.margin}`) : ratingChip(Math.floor(player.overall / 10) * 10 + 5, publicTier(player.overall));
     const offer = Math.round(player.value * 1.08);
     return `<tr>
       <td>${escapeHtml(player.name)} ${escapeHtml(player.surname)}</td>
       <td>${escapeHtml(team.name)}</td>
-      <td>${player.specificPosition || player.position}</td><td>${player.age}</td><td>${rating}</td>
+      <td>${posBadge(player)}</td><td>${player.age}</td><td>${rating}</td>
       <td>${money(player.value)}</td><td>${money(player.clause)}</td><td>Hasta ${player.contractEndYear}</td>
       <td>${open ? `<button class="btn" data-action="make-offer" data-seller="${team.id}" data-player="${player.id}" data-amount="${offer}">Ofertar ${money(offer)}</button>
         <button class="btn" data-action="pay-clause" data-seller="${team.id}" data-player="${player.id}">Cláusula</button>` : ''}

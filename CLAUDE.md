@@ -23,11 +23,11 @@ node tests/ui-smoke.cjs 1   # OPCIONAL: abre el juego en Chromium, simula 1 temp
 ## Arquitectura
 ```
 assets/                            intro-rm-sports.mp4 (intro del autor; la reproduce ui/intro.js, `?sinintro` la omite).
-index.html, styles.css, app.js     Entrada del navegador. app.js = estado de la app + pintado + botones globales (sin alert/confirm: usa ui/dialogs.js).
+index.html, styles.css, app.js     Entrada del navegador. app.js = pantallas (title/select/game) + pintado + botones globales (sin alert/confirm: usa ui/dialogs.js).
 data/                              Datos estáticos: clubs.js (clubes REALES, borrador 20+22 pendiente de revisión; solo nombre/colores), teams.js y secondDivision.js (ficticios = modo de pruebas; el motor y las pruebas los usan por defecto), names.js (nombres generados), trophies.js
 modules/core/                      Base sin dependencias del motor: rng.js, state.js (utilidades de estado/versión), save.js (guardado puro)
 modules/engine/                    Motor del juego. JS PURO, sin DOM, ejecutable en Node.
-modules/ui/                        Todo lo que toca el navegador: vistas (HTML en strings), renderers, storage.js (localStorage, descargas)
+modules/ui/                        Todo lo que toca el navegador: vistas (HTML en strings), renderers, storage.js (localStorage, descargas), theme.js (colores del club), nav.js (7 secciones + pestañas), newGameView.js (inicio y selección de club), dashboardView.js/dashboardData.js (Inicio)
 tests/                             node --test (*.test.js), benchmark.js, ui-smoke.cjs, helpers.js
 ```
 **Regla de dependencias:** `core` no importa de `engine` ni `ui`; `engine` no importa de `ui`; `ui` puede importar de ambos. Una prueba lo vigila.

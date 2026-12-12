@@ -4,7 +4,8 @@ import { inboxView } from './inboxView.js';
 import { helpView } from './helpView.js';
 import { dashboardView } from './dashboardView.js';
 import { calendarView, matchdayView, matchDetailView } from './matchViews.js';
-import { views } from './nav.js';
+import { subTabs, views } from './nav.js';
+import { moreView } from './moreView.js';
 import { standingsTable } from './renderers.js';
 import { endSeasonView, historyView, leagueScorersBlock } from './seasonViews.js';
 import { marketView } from './marketView.js';
@@ -28,9 +29,10 @@ export function render(root, app) {
     [views.history]: () => historyView(app.state),
     [views.endSeason]: () => endSeasonView(app.state),
     [views.help]: () => helpView(app.state),
+    [views.more]: () => moreView(app.state),
     [views.inbox]: () => inboxView(app.state),
     [views.live]: () => liveView(app),
   };
 
-  root.innerHTML = (viewMap[app.view] || viewMap.dashboard)();
+  root.innerHTML = subTabs(app) + (viewMap[app.view] || viewMap.dashboard)();
 }

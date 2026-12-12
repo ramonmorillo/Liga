@@ -2,6 +2,19 @@ export function money(value) {
   return `€${Math.round(value).toLocaleString('es-ES')}`;
 }
 
+const POS_CLASS = { POR: 'por', DEF: 'def', MED: 'med', DEL: 'del' };
+
+/** Etiqueta de posición con color por línea (portero, defensa, medio, delantero). */
+export function posBadge(player) {
+  return `<span class="pos pos-${POS_CLASS[player.position] || 'med'}">${player.specificPosition || player.position}</span>`;
+}
+
+/** Valoración como «chip» coloreado; `text` permite mostrar una franja o estimación en vez del número. */
+export function ratingChip(value, text = value) {
+  const level = value >= 80 ? 'elite' : value >= 70 ? 'high' : value >= 60 ? 'mid' : 'low';
+  return `<span class="rating rating-${level}">${text}</span>`;
+}
+
 export function crestSvg(team, size = 34) {
   if (!team) return '';
   const c1 = team.colors?.[0] || '#4f46e5';
