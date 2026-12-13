@@ -6,4 +6,5 @@ Aquí van los archivos de escudo (`.svg`, `.png` o `.webp`), uno por club.
 2. Añade la línea en `data/crests.js`: `'real-madrid': 'real-madrid.svg',`
 3. Los escudos son marcas registradas: usa solo archivos oficiales cuyo uso esté autorizado (por el club, la liga o una licencia). No se incluyen aquí de forma automática.
 4. Un club sin archivo (o con el archivo roto) muestra el escudo genérico con sus colores; no se rompe nada.
-5. Comprobación: `node tests/crests-report.js` lista los clubes con escudo y los pendientes.
+5. Atajo: pon todos los archivos en una carpeta (nombres tipo `Real Madrid.svg`, `fc-barcelona.png`) y ejecuta `node tests/crests-import.js <carpeta>` (con `--dry` solo simula): los copia, los registra y lista los que no ha podido emparejar con un club.
+6. Comprobación: `node tests/crests-report.js` lista los clubes con escudo y los pendientes.
