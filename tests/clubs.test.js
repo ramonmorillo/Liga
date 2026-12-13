@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import test from 'node:test';
 import { realFirstDivision, realSecondDivision } from '../data/clubs.js';
 import { createNewGame } from '../modules/engine/newGame.js';
@@ -25,14 +25,14 @@ test('cada club tiene exactamente 2 colores hexadecimales válidos y sin campos 
   }
 });
 
-test('ningún archivo de imagen en el repositorio', () => {
+test('solo hay imágenes en assets/crests/ y todas están registradas en data/crests.js', () => {
   const found = [];
   const walk = (dir) => {
     for (const name of readdirSync(dir)) {
       if (name === 'node_modules' || name === '.git') continue;
       const path = join(dir, name);
       if (statSync(path).isDirectory()) walk(path);
-      else if (/\.(png|jpe?g|gif|svg|webp|ico|bmp)$/i.test(name)) found.push(path);
+      else if (/\.(png|jpe?g|gif|svg|webp|ico|bmp)$/i.test(name) && !path.includes(`${sep}assets${sep}crests${sep}`)) found.push(path);
     }
   };
   walk(new URL('..', import.meta.url).pathname);

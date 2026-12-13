@@ -55,3 +55,9 @@ test('la importación empareja por nombre, tolera prefijos y no adivina', async 
   assert.deepEqual(r.matched.map((m) => m.key), ['atletico-de-madrid', 'real-madrid', 'real-sociedad', 'real-sociedad-b']);
   assert.deepEqual(r.unmatched, ['desconocido.svg']);
 });
+
+test('no hay imágenes huérfanas en assets/crests', () => {
+  const registered = new Set(Object.values(CREST_FILES));
+  const files = fs.readdirSync(path.join(ROOT, 'assets/crests')).filter((f) => /\.(png|svg|webp)$/i.test(f));
+  assert.deepEqual(files.filter((f) => !registered.has(f)), []);
+});
