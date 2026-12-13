@@ -1,3 +1,5 @@
+import { crestUrl } from '../../data/crests.js';
+
 export function money(value) {
   return `€${Math.round(value).toLocaleString('es-ES')}`;
 }
@@ -15,7 +17,16 @@ export function ratingChip(value, text = value) {
   return `<span class="rating rating-${level}">${text}</span>`;
 }
 
+// Escudo del club: si hay archivo en data/crests.js se superpone al escudo genérico, que queda debajo (y es el único
+// visible si el archivo falta o falla). crestLoader.js muestra la imagen solo cuando ha cargado bien.
 export function crestSvg(team, size = 34) {
+  const generic = genericCrest(team, size);
+  const url = crestUrl(team);
+  if (!url || !team) return generic;
+  return `<span class="crest-wrap" style="width:${size}px;height:${size}px">${generic}<img class="crest-img" src="${url}" alt="" width="${size}" height="${size}" decoding="async" hidden></span>`;
+}
+
+function genericCrest(team, size) {
   if (!team) return '';
   const c1 = team.colors?.[0] || '#4f46e5';
   const c2 = team.colors?.[1] || '#e5e7eb';
@@ -54,9 +65,10 @@ export function kitSvg(kit, size = 60, sponsor = '') {
   return `<svg class="kit" viewBox="0 0 60 60" width="${size}" height="${size}"><path d="M12 12 L22 8 L30 14 L38 8 L48 12 L52 22 L44 25 L42 46 H18 L16 25 L8 22 Z" fill="${c1}" stroke="#0b1020" stroke-width="1.4"/>${deco}${sponsorText}</svg>`;
 }
 
-export function teamBadge(team) {
+export function teamBadge(team, role = '') {
   if (!team) return '<span>Equipo</span>';
-  return `<span class="team-chip">${crestSvg(team, 24)}<span>${team.name}</span></span>`;
+  const tag = role ? `<small class="side-tag ${role}">${role === 'home' ? 'Local' : 'Visitante'}</small>` : '';
+  return `<span class="team-chip">${crestSvg(team, 24)}<span>${team.name}${tag}</span></span>`;
 }
 
 export function standingsTable(rows, teamsById) {
@@ -91,14 +103,14 @@ function eventLabel(event) {
 
 export function matchCard(home, away, result, key = '') {
   if (!result) {
-    return `<article class="card"><div class="scoreline pending"><div>${teamBadge(home)}</div><span>vs</span><div>${teamBadge(away)}</div></div><p class="small">Pendiente</p></article>`;
+    return `<article class="card"><div class="scoreline pending"><div>${teamBadge(home, 'home')}</div><span>vs</span><div>${teamBadge(away, 'away')}</div></div><p class="small">Pendiente</p></article>`;
   }
 
   return `<article class="card match-card">
     <div class="scoreline">
-      <div class="club-side">${teamBadge(home)}</div>
+      <div class="club-side">${teamBadge(home, 'home')}</div>
       <div><h3>${result.homeGoals} - ${result.awayGoals}</h3><p class="small">MVP: ${result.mvp}</p></div>
-      <div class="club-side">${teamBadge(away)}</div>
+      <div class="club-side">${teamBadge(away, 'away')}</div>
     </div>
     <div class="stats-grid">
       <span>Posesión ${result.homePossession}% - ${result.awayPossession}%</span>

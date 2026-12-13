@@ -1,5 +1,6 @@
 import { summaryCard } from './dashboardView.js';
-import { matchCard, matchEventIcon } from './renderers.js';
+import { getTeamById } from '../core/state.js';
+import { matchCard, matchEventIcon, teamBadge } from './renderers.js';
 import { tag } from './viewHelpers.js';
 
 export function matchdayView(state) {
@@ -25,6 +26,12 @@ export function matchdayView(state) {
   </div>`;
 }
 
+// Equipo de un partido archivado: por id si existe; si no, por nombre (el escudo se identifica por nombre).
+function sideName(state, match, side) {
+  const team = getTeamById(state, match[`${side}TeamId`]) || { name: match[`${side}Name`] };
+  return teamBadge(team, side);
+}
+
 export function matchDetailView(state) {
   const match = state.matchArchive?.[state.selectedMatchId];
   if (!match) return '<section class="card"><p>Selecciona un partido desde la jornada o calendario.</p></section>';
@@ -39,7 +46,7 @@ export function matchDetailView(state) {
   };
 
   return `<section class="card match-detail">
-    <h2>${match.homeName} <span class="vs">vs</span> ${match.awayName}</h2>
+    <h2 class="match-title">${sideName(state, match, 'home')} <span class="vs">vs</span> ${sideName(state, match, 'away')}</h2>
     <p class="small">${match.competitionLabel}${match.round ? ` · ${match.round}` : ''} · Semana ${match.week}</p>
     <div class="hero-score">${match.homeGoals} - ${match.awayGoals}</div>
     <p class="small">Jugador del partido: <strong>${match.mvp}</strong> · Asistencia ${match.attendance?.attendance?.toLocaleString('es-ES') || '—'} (${match.attendance?.occupancy || '—'}%)</p>

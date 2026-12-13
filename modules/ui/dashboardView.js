@@ -27,10 +27,10 @@ function heroCard(state, user) {
   const rival = home.id === user.id ? away : home;
   const rows = user.division === 1 ? state.firstStandings : state.secondStandings;
   const rivalRow = rows.find((r) => r.teamId === rival.id);
-  const side = (team) => `<div class="hero-side ${team.id === user.id ? 'me' : ''}">${crestSvg(team, 84)}<strong>${escapeHtml(team.name)}</strong></div>`;
+  const side = (team, role) => `<div class="hero-side ${team.id === user.id ? 'me' : ''}">${crestSvg(team, 84)}<strong>${escapeHtml(team.name)}</strong><small class="side-tag ${role}">${role === 'home' ? 'Local' : 'Visitante'}</small></div>`;
   return `<section class="hero">${head}
     <p class="hero-label">${fixture.now ? 'Tu próximo partido' : `Tu próximo partido de liga (jornada ${fixture.matchday})`}</p>
-    <div class="hero-vs">${side(home)}<span class="hero-vs-mark">VS</span>${side(away)}</div>
+    <div class="hero-vs">${side(home, 'home')}<span class="hero-vs-mark">VS</span>${side(away, 'away')}</div>
     <p class="hero-sub">🏟️ ${escapeHtml(home.stadium?.name || home.name)} · Rival: ${rivalRow ? `${rivalRow.position}º con ${rivalRow.points} pts` : '—'}</p>
     ${actions}</section>`;
 }

@@ -1,5 +1,6 @@
 import { eventText } from '../engine/narration.js';
 import { TACTIC_LABELS, TACTIC_OPTIONS } from '../engine/tactics.js';
+import { teamBadge } from './renderers.js';
 import { escapeHtml } from './viewHelpers.js';
 
 function statsRows(m) {
@@ -50,7 +51,7 @@ export function liveView(app) {
        <button class="btn" data-action="live-play" data-until="45" ${match.minute >= 45 ? 'disabled' : ''}>Hasta el descanso</button>
        <button class="btn primary" data-action="live-play" data-until="90">Hasta el final</button>`;
   return `<section class="card live-match">
-    <h2>${escapeHtml(homeTeam.name)} <span class="hero-score">${h.goals} - ${a.goals}</span> ${escapeHtml(awayTeam.name)}</h2>
+    <h2 class="match-title">${teamBadge(homeTeam, 'home')} <span class="hero-score">${h.goals} - ${a.goals}</span> ${teamBadge(awayTeam, 'away')}</h2>
     <p class="small">Minuto ${match.minute}' · Liga · Fecha ${live.fixture.matchday}</p>
     <div>${play}</div>
     <table class="table live-stats"><tbody>${statsRows(match)}</tbody></table>
