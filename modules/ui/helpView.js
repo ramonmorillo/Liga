@@ -7,7 +7,7 @@ export function helpView(state) {
        <button class="btn primary" data-action="review-clubs">Marcar la lista como revisada</button>`;
   return `<div class="grid">
     <section class="card"><h2>Ayuda y aviso legal</h2>
-      <p><strong>Juego no oficial y no afiliado</strong> a ninguna liga, club, jugador o federación. Los nombres de clubes se usan solo como referencia; los jugadores, entrenadores y directivos son inventados. No hay escudos ni imágenes de marca.</p>
+      <p><strong>Juego no oficial y no afiliado</strong> a ninguna liga, club, jugador o federación. Los nombres de clubes se usan solo como referencia; los jugadores, entrenadores y directivos son inventados. Los escudos son marcas registradas de sus clubes y de LaLiga, usados solo como referencia.</p>
       <p>Prestigio, presupuesto y fuerza de cada club son estimaciones ajustables, no datos oficiales.</p>
     </section>
     <section class="card"><h2>Cómo se juega</h2>
