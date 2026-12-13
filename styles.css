@@ -338,3 +338,12 @@ td .btn.primary, td .btn.danger { margin-right: 0.25rem; }
 .mb i { display: block; height: 100%; }
 .mb i.hi { background: #3ecf6e; } .mb i.mid { background: #f2c230; } .mb i.lo { background: #e5484d; }
 @media (max-width: 720px) { .club-hero .kit-row { display: none; } }
+
+/* Escudos reales (archivo) sobre el genérico */
+.crest-wrap { position: relative; display: inline-block; vertical-align: middle; flex: none; }
+.crest-wrap > svg.crest, .crest-wrap > img.crest-img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.crest-wrap > img.crest-img { object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.4)); }
+.crest-wrap > svg[hidden] { display: none; }
+.team-chip { display: inline-flex; align-items: center; gap: 0.45rem; }
+.side-tag { display: block; font-size: 0.65rem; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.7; font-weight: 600; }
+.side-tag.home { color: #7dd3fc; } .side-tag.away { color: #fcd34d; }

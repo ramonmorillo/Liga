@@ -1,4 +1,4 @@
-// Clubes reales: SOLO nombre, nombre corto y dos colores (sin escudos ni imágenes).
+// Clubes reales: nombre, nombre corto y dos colores. Los escudos van aparte (data/crests.js + assets/crests/).
 // Jugadores, entrenadores y directivos se generan siempre inventados (data/names.js).
 //
 // ⚠ BORRADOR PENDIENTE DE REVISIÓN. Composición de las ligas (20 + 22) escrita de memoria para la temporada

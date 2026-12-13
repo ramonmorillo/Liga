@@ -239,3 +239,9 @@ Petición del autor: pantallas más atractivas, botón de inicio, «Selecciona t
 - Cabecera propia (escudo, estadio, afición, entrenador, presupuesto, equipaciones) y pestañas con iconos a ancho completo: Plantilla · Once y táctica · Entrenamiento · Patrocinio · Economía · Mercado · Palmarés.
 - La táctica (formación y 5 ajustes) pasa a «Once y táctica»; el entrenamiento y el cuerpo técnico (cesar/contratar) a «Entrenamiento».
 - Condición/forma/moral de la plantilla se ven como barras de color. Todos los `data-action` se mantienen igual. Sin cambios de motor ni de estado.
+
+### Escudos de los clubes
+- Mecanismo hecho: `data/crests.js` (clave estable = nombre del club sin tildes; el id `d1-3` no sirve porque depende del orden), componente único `crestSvg` (renderers.js) y `crestLoader.js`. El archivo se superpone al escudo genérico y solo se muestra si carga bien; sin archivo no se pide nada al navegador.
+- Se ve en clasificación, calendario/jornada, tarjetas de partido, detalle y partido en directo, inicio, selección de club, «Mi club» y «Todos los equipos». Local/Visitante van etiquetados.
+- **Pendiente: los 42 escudos.** No hay ninguno en el proyecto y no los he descargado ni dibujado (marcas registradas; la red de esta sesión tampoco llega a fuentes oficiales). Lista: `node tests/crests-report.js`. Instrucciones: `assets/crests/LEEME.md`.
+- Pregunta para el dueño: ¿de dónde saldrán los archivos autorizados (club/LaLiga/licencia)? Segunda División no es «LaLiga» estricta (LaLiga Hypermotion): está incluida igualmente.

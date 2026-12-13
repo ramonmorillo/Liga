@@ -24,7 +24,7 @@ node tests/ui-smoke.cjs 1   # OPCIONAL: abre el juego en Chromium, simula 1 temp
 ```
 assets/                            intro-rm-sports.mp4 (intro del autor; la reproduce ui/intro.js, `?sinintro` la omite).
 index.html, styles.css, app.js     Entrada del navegador. app.js = pantallas (title/select/game) + pintado + botones globales (sin alert/confirm: usa ui/dialogs.js).
-data/                              Datos estáticos: clubs.js (clubes REALES, borrador 20+22 pendiente de revisión; solo nombre/colores), teams.js y secondDivision.js (ficticios = modo de pruebas; el motor y las pruebas los usan por defecto), names.js (nombres generados), trophies.js
+data/                              Datos estáticos: crests.js (escudos: clave por nombre → archivo en assets/crests/), clubs.js (clubes REALES, borrador 20+22 pendiente de revisión; solo nombre/colores), teams.js y secondDivision.js (ficticios = modo de pruebas; el motor y las pruebas los usan por defecto), names.js (nombres generados), trophies.js
 modules/core/                      Base sin dependencias del motor: rng.js, state.js (utilidades de estado/versión), save.js (guardado puro)
 modules/engine/                    Motor del juego. JS PURO, sin DOM, ejecutable en Node.
 modules/ui/                        Todo lo que toca el navegador: vistas (HTML en strings), renderers, storage.js (localStorage, descargas), theme.js (colores del club), nav.js (7 secciones + pestañas), newGameView.js (inicio y selección de club), dashboardView.js/dashboardData.js (Inicio)
@@ -58,7 +58,7 @@ Las partidas de otra versión **se ignoran** (no hay migraciones). Clave de loca
 ## Restricciones NO negociables
 1. Sin compilación, frameworks ni dependencias de ejecución. Vanilla JS con módulos ES; debe funcionar abriendo la carpeta en un servidor estático.
 2. Coste cero: sin backend, sin APIs de pago, sin servicios externos.
-3. Clubes reales **solo con nombre, nombre corto y dos colores**; nada de escudos, logos ni imágenes de marca. Jugadores, entrenadores y directivos **siempre inventados** (generados con `data/names.js`).
+3. Clubes reales: nombre, nombre corto y dos colores. **Escudos reales: solo archivos locales en `assets/crests/` cuyo uso esté autorizado, registrados en `data/crests.js` (clave = nombre del club); sin archivo se usa el escudo genérico. Nunca dibujar a mano imitaciones ni descargar escudos sin permiso** (decisión del dueño del proyecto, fase de escudos). Jugadores, entrenadores y directivos **siempre inventados** (generados con `data/names.js`).
 4. El motor (`core/` + `engine/`) es JS puro, sin DOM ni `window`/`localStorage`/`alert`. Ejecutable en Node. Una prueba lo vigila.
 5. **Todo el azar pasa por `core/rng.js`** (mulberry32, estado en `state.rng`). Prohibido `Math.random`, `Date.now`, `new Date()`, `performance.now` fuera de `rng.js`. Una prueba lo vigila. La misma semilla debe dar la misma temporada.
 6. Ningún archivo de más de ~400 líneas (la prueba tolera 410). Si crece, se divide. Hoy el más grande ronda las 320 líneas (`matchEngine.js`).
