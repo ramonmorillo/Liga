@@ -47,3 +47,11 @@ test('el marcador distingue local y visitante', () => {
   assert.match(home, /side-tag home">Local/);
   assert.match(away, /side-tag away">Visitante/);
 });
+
+test('la importación empareja por nombre, tolera prefijos y no adivina', async () => {
+  const { matchFiles } = await import('./crests-import.js');
+  const clubs = [{ name: 'Atlético de Madrid' }, { name: 'Real Madrid' }, { name: 'Real Sociedad' }, { name: 'Real Sociedad B' }];
+  const r = matchFiles(['atletico-de-madrid.svg', 'Real Madrid.png', 'real-sociedad.webp', 'desconocido.svg', 'Real_Sociedad_B.svg'], clubs);
+  assert.deepEqual(r.matched.map((m) => m.key), ['atletico-de-madrid', 'real-madrid', 'real-sociedad', 'real-sociedad-b']);
+  assert.deepEqual(r.unmatched, ['desconocido.svg']);
+});
