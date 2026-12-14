@@ -13,13 +13,15 @@ const TEXTS = {
   ownGoal: [(n) => `Autogol de ${n}.`, (n) => `${n} desvía el balón a su propia portería.`],
   yellow: [(n) => `Amarilla para ${n}.`, (n) => `El árbitro amonesta a ${n}.`],
   red: [(n, c) => `Roja para ${n}${c}.`],
+  penaltyMiss: [(n) => `¡${n} falla el penalti!`, (n) => `Penalti fallado por ${n}.`],
+  save: [(n, c) => `¡Paradón de ${n}!${c}`, (n, c) => `${n} se estira y evita el gol.${c}`],
   injury: [(n) => `${n} se duele y tendrá que retirarse.`, (n) => `Lesión de ${n}.`],
 };
 
 /** Texto del evento. `event.assistName` se añade a los goles; `event.reason` a las rojas. */
 export function narrate(event) {
   const list = TEXTS[event.type] || TEXTS.goal;
-  const extra = event.type === 'red' ? (event.reason ? ` (${event.reason})` : '') : (event.assistName ? ` Asistencia de ${event.assistName}.` : '');
+  const extra = event.type === 'save' ? (event.shooterName ? ` Tiraba ${event.shooterName}.` : '') : event.type === 'red' ? (event.reason ? ` (${event.reason})` : '') : (event.assistName ? ` Asistencia de ${event.assistName}.` : '');
   return choose(list, `${event.minute}${event.playerId}${event.type}`)(event.playerName, extra);
 }
 

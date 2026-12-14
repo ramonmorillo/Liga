@@ -35,8 +35,8 @@ export function endSeasonView(state) {
   return `<section class="card"><h2>Resumen temporada ${summary.season}</h2>
     <p><strong>Campeón de Liga:</strong> ${summary.leagueChampion}</p>
     <p><strong>Campeón de Copa:</strong> ${summary.cupChampion}</p>
-    <p><strong>Campeón Copa de Campeones:</strong> ${summary.championsWinner}</p>
-    <p><strong>Campeón Copa de Campeones de Copa:</strong> ${summary.cupWinnersWinner}</p>
+    <p><strong>Campeón UEFA Champions League:</strong> ${summary.championsWinner}</p>
+    <p><strong>Campeón UEFA Europa League:</strong> ${summary.cupWinnersWinner}</p>
     <p><strong>Campeón Copa Continental:</strong> ${summary.continental2Winner}</p>
     <p><strong>Clasificados a Europa:</strong> ${[...summary.europeQualified.champions, ...summary.europeQualified.cupWinners, ...summary.europeQualified.continental2].join(', ')}</p>
     <p><strong>Ascensos:</strong> ${summary.promoted.join(', ')}</p>

@@ -29,6 +29,7 @@ function heroCard(state, user) {
   const rivalRow = rows.find((r) => r.teamId === rival.id);
   const side = (team, role) => `<div class="hero-side ${team.id === user.id ? 'me' : ''}">${crestSvg(team, 84)}<strong>${escapeHtml(team.name)}</strong><small class="side-tag ${role}">${role === 'home' ? 'Local' : 'Visitante'}</small></div>`;
   return `<section class="hero">${head}
+    <p class="hero-greet">Mánager ${escapeHtml(state.manager?.name || '')} · ${escapeHtml(user.name)}</p>
     <p class="hero-label">${fixture.now ? 'Tu próximo partido' : `Tu próximo partido de liga (jornada ${fixture.matchday})`}</p>
     <div class="hero-vs">${side(home, 'home')}<span class="hero-vs-mark">VS</span>${side(away, 'away')}</div>
     <p class="hero-sub">🏟️ ${escapeHtml(home.stadium?.name || home.name)} · Rival: ${rivalRow ? `${rivalRow.position}º con ${rivalRow.points} pts` : '—'}</p>

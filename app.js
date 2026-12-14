@@ -11,7 +11,7 @@ import { renderNav, views } from './modules/ui/nav.js';
 import { defaultSetup, titleView } from './modules/ui/newGameView.js';
 import { crestSvg, money } from './modules/ui/renderers.js';
 import { render } from './modules/ui/render.js';
-import { paintSelect } from './modules/ui/setup.js';
+import { paintManager, paintSelect } from './modules/ui/setup.js';
 import { ensureGame, exportGame, importGame, saveGame } from './modules/ui/storage.js';
 import { applyTheme, clearTheme } from './modules/ui/theme.js';
 
@@ -54,7 +54,9 @@ function repaint() {
   screenRoot.hidden = Boolean(inGame);
   if (!inGame) {
     clearTheme();
-    if (app.screen === 'select') {
+    if (app.screen === 'manager') {
+      paintManager(app, screenRoot, repaint);
+    } else if (app.screen === 'select' && app.setup.manager) {
       paintSelect(app, screenRoot, repaint);
     } else {
       app.screen = 'title';
@@ -88,7 +90,7 @@ document.addEventListener('click', async (event) => {
   } else if (action === 'title-new' || action === 'app-new') {
     if (action === 'app-new' && !(await confirmDialog('¿Seguro que quieres empezar otra partida? La actual se perderá al elegir club.'))) return;
     app.setup = defaultSetup();
-    app.screen = 'select';
+    app.screen = 'manager';
     repaint();
   } else if (action === 'title-help') {
     if (app.state) {

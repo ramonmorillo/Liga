@@ -12,7 +12,8 @@ const [weak] = [...state.secondDivision].sort((a, b) => a.strength - b.strength)
 const mid1 = state.firstDivision[7];
 const mid2 = state.firstDivision[8];
 const bind = (seed) => bindRng({ rng: createRngState(seed) });
-const noText = (list) => list.map(({ text, ...rest }) => rest);
+// Las paradas ('save') son solo informativas y solo existen en el modo directo: no cuentan para comparar partidos.
+const noText = (list) => list.filter((e) => e.type !== 'save').map(({ text, ...rest }) => rest);
 const strip = (result) => JSON.stringify({
   ...result, events: noText(result.events), goals: noText(result.goals || []), cards: noText(result.cards || []), injuries: noText(result.injuries || []), attendance: undefined, summaryText: undefined,
 });

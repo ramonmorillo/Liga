@@ -30,11 +30,11 @@ const internationalSupercupRoundFormat = [
 
 const TOURNAMENT_SPECS = {
   supercup: { key: 'supercup', title: 'Supercopa Nacional', type: 'supercup', roundFormat: supercupRoundFormat, requiredFromSeason: 2, slots: 2 },
-  internationalSupercup: { key: 'internationalSupercup', title: 'Supercopa Internacional', type: 'supercup', roundFormat: internationalSupercupRoundFormat, requiredFromSeason: 2, slots: 2 },
+  internationalSupercup: { key: 'internationalSupercup', title: 'Supercopa de Europa', type: 'supercup', roundFormat: internationalSupercupRoundFormat, requiredFromSeason: 2, slots: 2 },
   cup: { key: 'cup', title: 'Copa Nacional', type: 'cup', roundFormat: cupRoundFormat, requiredFromSeason: 1, slots: 16 },
-  champions: { key: 'champions', title: 'Copa de Campeones', type: 'international', roundFormat: euroRoundFormat, requiredFromSeason: 2, slots: 8 },
-  cupWinners: { key: 'cupWinners', title: 'Copa de Campeones de Copa', type: 'international', roundFormat: euroRoundFormat, requiredFromSeason: 2, slots: 8 },
-  continental2: { key: 'continental2', title: 'Copa Continental Secundaria', type: 'international', roundFormat: continentalRoundFormat, requiredFromSeason: 2, slots: 16 },
+  champions: { key: 'champions', title: 'UEFA Champions League', type: 'international', roundFormat: euroRoundFormat, requiredFromSeason: 2, slots: 8 },
+  cupWinners: { key: 'cupWinners', title: 'UEFA Europa League', type: 'international', roundFormat: euroRoundFormat, requiredFromSeason: 2, slots: 8 },
+  continental2: { key: 'continental2', title: 'UEFA Conference League', type: 'international', roundFormat: continentalRoundFormat, requiredFromSeason: 2, slots: 16 },
 };
 
 export function createTournamentTemplate(key, title, roundFormat, participants) {

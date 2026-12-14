@@ -51,21 +51,42 @@ const server = http.createServer((req, res) => {
     // Pantalla de inicio → selección de club (un club de Segunda) → nombre de mánager → empezar.
   await page.waitForSelector('[data-action="title-new"]');
   await page.click('[data-action="title-new"]');
+  await page.waitForSelector('#ng-manager');
+  if (!(await page.isDisabled('[data-action="manager-next"]'))) errors.push('[manager] «Continuar» debería estar desactivado sin nombre');
+  await page.fill('#ng-manager', 'Prueba <b>');
+  await page.click('[data-action="manager-next"]');
   await page.waitForSelector('.club-card');
   await page.click('[data-division="2"]');
   await page.click('.club-card[data-club="d2-3"]');
-  await page.fill('#ng-manager', 'Prueba <b>');
   await page.click('[data-action="start-game"]');
   await page.waitForSelector('#main-nav button');
+  if (!(await page.textContent('#gh-manager')).includes('Prueba <b>')) errors.push('[manager] el nombre no sale en la cabecera');
   if (await page.isHidden('#review-banner')) errors.push('[falta aviso] LISTA PENDIENTE DE REVISIÓN no visible');
   const views = await visitAllViews();
   const startSeason = await page.textContent('#season-label');
   let clicks = 0;
+  let recaps = 0;
+  // Resumen animado de la fecha: lo saltamos como lo haría un jugador con prisa y comprobamos que se construye.
+  const dismissRecap = async () => {
+    if (!(await page.$('.recap-overlay'))) return;
+    recaps += 1;
+    if (await page.$('#recap-skip:not([hidden])')) await page.click('#recap-skip');
+    if (!(await page.$$eval('.recap-score strong', (n) => n.length === 2))) errors.push('[resumen] marcador incompleto');
+    await page.click('#recap-close');
+  };
+  // Partido en directo con retransmisión («Ver partido»): debe llegar solo hasta el final.
+  await page.click('#main-nav button:first-child');
+  await page.click('[data-action="live-start"]');
+  await page.click('[data-action="live-watch"]');
+  await page.waitForSelector('[data-action="live-finish"]', { timeout: 120000 });
+  if (!(await page.$('.live-bar'))) errors.push('[directo] falta la barra de minutos');
+  await page.click('[data-action="live-finish"]');
   for (let target = 1; target <= SEASONS; target += 1) {
     const before = await page.textContent('#season-label');
     while ((await page.textContent('#season-label')) === before) {
       await page.click('#main-nav button:first-child');
       await page.click('[data-action="simulate"]');
+      await dismissRecap();
       clicks += 1;
       if (clicks > 400 * SEASONS) { errors.push('[bucle] la temporada no termina'); break; }
     }
@@ -73,7 +94,7 @@ const server = http.createServer((req, res) => {
   await visitAllViews();
   // «Continuar»: varias fechas seguidas sin errores.
   await page.click('#main-nav button:first-child');
-  if (await page.$('[data-action="simulate-many"]')) await page.click('[data-action="simulate-many"]');
+  if (await page.$('[data-action="simulate-many"]')) { await page.click('[data-action="simulate-many"]'); await dismissRecap(); }
   // Móvil (390 px): ninguna pantalla debe desbordar horizontalmente.
   await page.setViewportSize({ width: 390, height: 844 });
   for (const label of await page.$$eval('#main-nav button', (b) => b.map((x) => x.textContent.trim()))) {
@@ -88,6 +109,6 @@ const server = http.createServer((req, res) => {
   await browser.close();
   server.close();
 
-  console.log(JSON.stringify({ views, clicks, alerts, startSeason, endSeason, errors: [...new Set(errors)] }, null, 2));
+  console.log(JSON.stringify({ views, clicks, recaps, alerts, startSeason, endSeason, errors: [...new Set(errors)] }, null, 2));
   process.exit(errors.length ? 1 : 0);
 })().catch((e) => { console.error(e); server.close(); process.exit(2); });

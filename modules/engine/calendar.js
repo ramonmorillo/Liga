@@ -41,7 +41,7 @@ export function buildSeasonCalendar(state) {
         leg: 1,
         status: 'pending',
         matches: [],
-        label: 'Supercopa Internacional',
+        label: 'Supercopa de Europa',
       },
     });
   }
@@ -92,8 +92,8 @@ export function buildSeasonCalendar(state) {
   attachRoundSet('cup', 'cup', 'Copa Nacional', getTournamentSpec('cup', state).roundFormat, false);
   if (state.season > 1) {
     attachRoundSet('international', 'continental2', 'Copa Continental', continentalRoundFormat);
-    attachRoundSet('international', 'champions', 'Copa de Campeones', euroRoundFormat);
-    attachRoundSet('international', 'cupWinners', 'Copa de Campeones de Copa', euroRoundFormat);
+    attachRoundSet('international', 'champions', 'UEFA Champions League', euroRoundFormat);
+    attachRoundSet('international', 'cupWinners', 'UEFA Europa League', euroRoundFormat);
   }
 
   entries.sort((a, b) => a.anchor - b.anchor || a.order - b.order);

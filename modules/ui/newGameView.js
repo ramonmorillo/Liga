@@ -13,7 +13,7 @@ export function clubSets() {
 }
 
 export function defaultSetup() {
-  return { set: 'real', division: 1, clubId: null, manager: 'Mánager', seed: '' };
+  return { set: 'real', division: 1, clubId: null, manager: '', seed: '' };
 }
 
 /** Dificultad orientativa según la fuerza del club dentro de su división (1 = más fácil). */
@@ -40,6 +40,21 @@ function clubCard(club, id, list, selected) {
   </button>`;
 }
 
+/** Pantalla previa: «¿Cómo te llamas, mánager?». */
+export function managerView(setup) {
+  return `<div class="select-screen manager-screen">
+    <header class="select-head"><button class="btn" data-action="cancel-new-game">← Volver</button></header>
+    <div class="manager-box">
+      <p class="title-kicker">Nueva partida</p>
+      <h1>¿Cómo te llamas, mánager?</h1>
+      <p class="small">Este será tu nombre en el juego: la directiva, la prensa y tu club te llamarán así.</p>
+      <label class="manager-field"><span class="small">Tu nombre</span>
+        <input id="ng-manager" type="text" maxlength="40" autocomplete="off" placeholder="Por ejemplo: Alex García" value="${escapeHtml(setup.manager)}" /></label>
+      <button class="btn cta big" data-action="manager-next" ${setup.manager.trim() ? '' : 'disabled'}>Continuar y elegir club ▶</button>
+    </div>
+  </div>`;
+}
+
 /** Pantalla «Selecciona tu club». */
 export function selectClubView(setup, canCancel = false) {
   const sets = clubSets();
@@ -62,7 +77,7 @@ export function selectClubView(setup, canCancel = false) {
     ${current.reviewed ? '' : '<p class="review-note">⚠ LISTA PENDIENTE DE REVISIÓN: la composición de las ligas está escrita de memoria y puede no estar al día.</p>'}
     <div class="club-grid">${cards}</div>
     <footer class="select-bar">
-      <label>Tu nombre de mánager <input id="ng-manager" type="text" maxlength="40" value="${escapeHtml(setup.manager)}" /></label>
+      <button class="btn" data-action="edit-manager" title="Cambiar el nombre">🧑‍💼 ${escapeHtml(setup.manager)} ✎</button>
       <details class="advanced"><summary>Opciones avanzadas</summary><label>Semilla (opcional) <input id="ng-seed" type="text" value="${escapeHtml(setup.seed)}" placeholder="vacía = al azar" /></label></details>
       <button class="btn cta" data-action="start-game" ${chosen ? '' : 'disabled'}>${chosen ? `Dirigir al ${escapeHtml(chosen.name)} ▶` : 'Selecciona un club'}</button>
     </footer>

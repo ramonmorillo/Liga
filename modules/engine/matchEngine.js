@@ -244,10 +244,16 @@ function attackPhase(m, a, d, aIdx, minute) {
     }
     credit(m, shooter, 3);
     addEvent(m, minute, isPenalty ? 'penalty' : 'goal', aIdx, shooter, assister ? { assistId: assister.id, assistName: `${assister.name} ${assister.surname}` } : {});
-  } else if (saveU < Math.max(0.1, Math.min(0.8, 0.34 + 0.025 * (pd.keeper - REF)))) {
-    a.sot += 1; // parada
+  } else {
+    const saved = saveU < Math.max(0.1, Math.min(0.8, 0.34 + 0.025 * (pd.keeper - REF)));
     const keeper = d.players.find((p) => p.position === 'POR');
-    if (keeper) credit(m, keeper, 0.8);
+    // Solo informativo (no consume azar): penalti fallado en todos los partidos; paradas solo en el modo directo.
+    if (isPenalty) addEvent(m, minute, 'penaltyMiss', aIdx, shooter, { saved });
+    else if (saved && keeper && m.narrate) addEvent(m, minute, 'save', 1 - aIdx, keeper, { shooterName: `${shooter.name} ${shooter.surname}` });
+    if (saved) {
+      a.sot += 1; // parada
+      if (keeper) credit(m, keeper, 0.8);
+    }
   }
 }
 

@@ -1,12 +1,11 @@
 // Pantallas de inicio y de selección de club.
 import { createNewGame } from '../engine/newGame.js';
 import { initializeSeasonStructures } from '../engine/season.js';
-import { clubSets, selectClubView } from './newGameView.js';
+import { clubSets, managerView, selectClubView } from './newGameView.js';
 import { views } from './nav.js';
 import { clearGame } from './storage.js';
 
 function readFields(app) {
-  app.setup.manager = document.getElementById('ng-manager')?.value ?? app.setup.manager;
   app.setup.seed = document.getElementById('ng-seed')?.value ?? app.setup.seed;
 }
 
@@ -18,10 +17,35 @@ function parseSeed(text) {
   return [...clean].reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) >>> 0, 7);
 }
 
+export function paintManager(app, root, repaint) {
+  root.innerHTML = managerView(app.setup);
+  const input = document.getElementById('ng-manager');
+  const next = root.querySelector('[data-action="manager-next"]');
+  const go = () => {
+    app.setup.manager = input.value.trim().slice(0, 40);
+    if (!app.setup.manager) return;
+    app.screen = 'select';
+    repaint();
+  };
+  input.addEventListener('input', () => { next.disabled = !input.value.trim(); });
+  input.addEventListener('keydown', (event) => { if (event.key === 'Enter') go(); });
+  next.addEventListener('click', go);
+  root.querySelector('[data-action="cancel-new-game"]').addEventListener('click', () => {
+    app.screen = 'title';
+    repaint();
+  });
+  input.focus();
+}
+
 export function paintSelect(app, root, repaint) {
   root.innerHTML = selectClubView(app.setup, Boolean(app.state));
   root.querySelector('[data-action="cancel-new-game"]').addEventListener('click', () => {
     app.screen = 'title';
+    repaint();
+  });
+  root.querySelector('[data-action="edit-manager"]').addEventListener('click', () => {
+    readFields(app);
+    app.screen = 'manager';
     repaint();
   });
   root.querySelectorAll('[data-division]').forEach((button) => button.addEventListener('click', () => {

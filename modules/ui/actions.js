@@ -10,11 +10,13 @@ import { payReleaseClause } from '../engine/transfers.js';
 import { createTransferOffer, resolveTransferOffer } from '../engine/offers.js';
 import { confirmDialog, notify, toast } from './dialogs.js';
 import { bindLiveActions } from './liveActions.js';
+import { showRecap } from './recapView.js';
 import { recentResults } from './dashboardData.js';
 import { views } from './nav.js';
 
 /** Simula una fecha, o varias si `maxDates` > 1: se detiene al acabar la temporada o cuando llega un mensaje nuevo a la bandeja. */
 function runSimulation(app, repaint, maxDates = 1) {
+  const dayBefore = app.state.currentMatchday;
   const unreadBefore = unreadCount(app.state);
   let output = simulateMatchday(app.state);
   for (let played = 1; played < maxDates && !output.done && unreadCount(app.state) <= unreadBefore; played += 1) {
@@ -28,6 +30,7 @@ function runSimulation(app, repaint, maxDates = 1) {
   if (output.done || /bloqueado/i.test(output.message)) addInbox(app.state, { type: 'temporada', title: 'Temporada', text });
   toast(text, !/bloqueado/i.test(output.message));
   repaint();
+  if (!output.done) showRecap(app.state, app.state.currentMatchday - 1 >= dayBefore ? app.state.currentMatchday - 1 : dayBefore);
 }
 
 export function bindViewActions({ app, root, repaint }) {
