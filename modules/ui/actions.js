@@ -228,6 +228,13 @@ export function bindViewActions({ app, root, repaint }) {
     });
   });
 
+  root.querySelectorAll('[data-action="market-set"]').forEach((button) => {
+    button.addEventListener('click', () => {
+      app.state.ui[button.dataset.key] = button.dataset.value;
+      repaint();
+    });
+  });
+
   root.querySelectorAll('[data-action="pay-clause"]').forEach((button) => {
     button.addEventListener('click', async () => {
       if (!(await confirmDialog('¿Pagar la cláusula completa? El club vendedor no puede negarse.'))) return;

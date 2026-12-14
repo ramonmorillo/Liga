@@ -444,3 +444,21 @@ button.cal-fx{cursor:pointer}
 .tv-chip:hover:not(:disabled){background:rgba(56,189,248,.25)}
 .tv-chip .tv-name{background:none;padding:0}
 @media(max-width:640px){.tv-pitch{min-height:520px}.tv-slot{width:62px}.tv-disc{width:34px;height:34px}.tv-name{font-size:.62rem}}
+
+/* Mercado en tarjetas */
+.mk-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.mk-head h2{margin:0}
+.mk-window{font-size:.8rem;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.08)}.mk-window.open{background:rgba(34,197,94,.25)}
+.mk-budget{margin-left:auto;padding:4px 12px;border-radius:99px;background:rgba(0,0,0,.35)}
+.mk-tabs,.mk-chips,.mk-filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.mk-tabs{margin:12px 0;border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:8px}.mk-filters{margin-bottom:10px}
+.mk-tab,.mk-chip{border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:inherit;border-radius:99px;padding:5px 14px;cursor:pointer;font:inherit;font-size:.85rem}
+.mk-tab.on,.mk-chip.on{background:var(--club,#2563eb);border-color:transparent;font-weight:700}
+.mk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.mk-card{border-radius:12px;padding:10px;background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;gap:6px}
+.mk-card.poor{opacity:.65}
+.mk-card header{display:flex;align-items:center;gap:6px}.mk-card header strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mk-club{display:flex;align-items:center;gap:6px;margin:0;font-size:.8rem}.mk-club small{margin-left:auto;opacity:.6}
+.mk-price{margin:0;display:flex;flex-direction:column}.mk-price b{font-size:1.15rem;color:#fbbf24}.mk-price small{opacity:.6;font-size:.7rem}
+.mk-card footer{display:flex;gap:6px;margin-top:auto}.mk-card footer .btn:first-child{flex:1}
+.mk-offers{list-style:none;padding:0;display:grid;gap:6px}.mk-offer{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.06)}
+.mk-offer>span:first-child{flex:1;min-width:180px}
