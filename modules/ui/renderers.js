@@ -82,17 +82,17 @@ export function trophyCard(title, icon, accent, winner) {
 }
 
 export function matchEventIcon(type) {
-  if (type === 'goal') return '<span class="event-icon goal">⚽</span>';
-  if (type === 'penalty') return '<span class="event-icon penalty">◎</span>';
-  if (type === 'ownGoal') return '<span class="event-icon own-goal">◉</span>';
-  if (type === 'yellow') return '<span class="event-icon yellow"></span>';
-  if (type === 'red') return '<span class="event-icon red"></span>';
-  if (type === 'injury') return '<span class="event-icon injury">✚</span>';
-  return '<span class="event-icon neutral">•</span>';
+  const icons = { goal: ['e-goal', '⚽'], penalty: ['e-penalty', '🎯'], ownGoal: ['e-own', '🙈'], penaltyMiss: ['e-miss', '❌'], save: ['e-save', '🧤'], injury: ['e-injury', '🩹'] };
+  if (type === 'yellow') return '<span class="event-icon yellow" title="Amarilla"></span>';
+  if (type === 'red') return '<span class="event-icon red" title="Roja"></span>';
+  const [cls, glyph] = icons[type] || ['e-neutral', '•'];
+  return `<span class="event-icon ${cls}">${glyph}</span>`;
 }
 
 function eventLabel(event) {
   const label = event.type === 'penalty' ? 'Penalti'
+    : event.type === 'penaltyMiss' ? 'Penalti fallado'
+      : event.type === 'save' ? 'Parada'
     : event.type === 'ownGoal' ? 'Autogol'
       : event.type === 'yellow' ? 'Amarilla'
         : event.type === 'red' ? 'Roja'
