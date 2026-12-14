@@ -263,4 +263,5 @@ Petición del autor: pantallas más atractivas, botón de inicio, «Selecciona t
 
 ## Pedido de rediseño (cinco cambios) — avance
 - [x] **Calendario mensual** (`ui/calendarView.js`, `ui/dates.js`): rejilla por meses con solo los partidos del usuario, escudo y nombre del rival, Local/Visitante, resultado coloreado (V/E/D) y enlace al detalle. Las fechas son orientativas (liga en sábados desde mediados de agosto, copa/Europa entre semana): el motor no tiene fechas reales. Cálculo de fechas a mano (sin `Date`, lo vigila una prueba). Copa/Europa muestran «Rival por sortear» mientras el equipo siga vivo.
-- [ ] Once inicial estilo televisión · [ ] Mercado más simple y jugable · [ ] Cuadro final (Copa e internacionales).
+- [x] **Cuadro final** (`ui/bracketView.js`): Copa, Supercopa y competiciones europeas como árbol con conectores, escudo, ida/vuelta/global, «Pasa directo» y rondas futuras como «Por determinar»; campeón con trofeo. Los clubes no LaLiga llevan escudo genérico con sus colores.
+- [ ] Once inicial estilo televisión · [ ] Mercado más simple y jugable.

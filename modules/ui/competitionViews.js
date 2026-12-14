@@ -1,35 +1,6 @@
 import { competitions } from '../../data/trophies.js';
 import { trophyCard } from './renderers.js';
-
-function tournamentBlock(tournament) {
-  if (!tournament) return '<article class="card"><p>No disponible en esta temporada.</p></article>';
-  if (tournament.skipped) return `<article class="card"><h3>${tournament.title}</h3><p class="small">No disputada: ${tournament.skipReason}.</p></article>`;
-  const roundColumn = (round, idx, rounds) => `<div class="bracket-col">
-    <h4>${round.round}</h4>
-    ${round.matches.map((m) => {
-    const isPlayed = Boolean(m.winnerId);
-    const isFinalRound = idx === rounds.length - 1;
-    const home = m.winnerId === m.homeTeamId ? `<strong>${m.homeName}</strong>` : m.homeName;
-    const away = m.winnerId === m.awayTeamId ? `<strong>${m.awayName}</strong>` : m.awayName;
-    const leg1 = m.leg1?.score ? `Ida ${m.leg1.score}` : null;
-    const leg2 = m.leg2?.score ? `Vuelta ${m.leg2.score}` : null;
-    const legInfo = [leg1, leg2].filter(Boolean).join(' · ');
-    const aggregate = m.aggregate ? `Global ${m.aggregate}` : '';
-    const statusLabel = isPlayed ? 'Completado' : 'Pendiente';
-    return `<div class="bracket-match ${isPlayed ? 'played' : 'pending'} ${isFinalRound ? 'is-final' : ''}">
-      <div class="bracket-teams"><span>${home}</span><span>${away}</span></div>
-      <small>${[legInfo, aggregate].filter(Boolean).join(' · ') || 'Cruce pendiente'}</small>
-      <span class="round-status">${statusLabel}</span>
-    </div>`;
-  }).join('') || '<div class="bracket-match pending"><small>Pendiente</small><span class="round-status">Pendiente</span></div>'}
-  </div>`;
-
-  return `<article class="card">
-    <h3>${tournament.title}</h3>
-    <p><strong>Campeón:</strong> ${tournament.championName || 'Pendiente'}</p>
-    <div class="bracket">${tournament.rounds.map((round, idx, rounds) => roundColumn(round, idx, rounds)).join('')}</div>
-  </article>`;
-}
+import { bracketView } from './bracketView.js';
 
 function palmaresTableCard(title, editions, includeRunnerUp = false) {
   const totals = editions.reduce((acc, entry) => {
@@ -69,8 +40,8 @@ export function cupNationalView(state) {
         ${trophyCard(competitions.supercup.name, competitions.supercup.icon, competitions.supercup.accent, summary?.supercupWinner)}
       </div>
     </article>
-    ${tournamentBlock(state.tournaments.cup)}
-    ${tournamentBlock(state.tournaments.supercup)}
+    ${bracketView(state, state.tournaments.cup)}
+    ${bracketView(state, state.tournaments.supercup)}
   </section>`;
 }
 
@@ -105,7 +76,7 @@ export function internationalCompetitionsView(state) {
         ${trophyCard(competitions[active.key].name, competitions[active.key].icon, competitions[active.key].accent, winnerMap[active.key])}
       </div>
     </article>
-    ${tournamentBlock(state.tournaments[active.tournamentKey])}
+    ${bracketView(state, state.tournaments[active.tournamentKey])}
     <article class="card"><h3>Ligas europeas (clubes reales de la UEFA 2026/27)</h3>
     <div class="table-wrap"><table><thead><tr><th>Liga</th><th>Campeón</th><th>Campeón de copa</th></tr></thead><tbody>
     ${(state.europeExternal.leagues || []).map((l) => `<tr><td>${l.name}</td><td>${l.champion}</td><td>${l.cupChampion}</td></tr>`).join('') || '<tr><td colspan="3">Se generarán al cerrar la temporada 1.</td></tr>'}
