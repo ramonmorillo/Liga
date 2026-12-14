@@ -84,10 +84,9 @@ export function bindViewActions({ app, root, repaint }) {
     });
   });
 
-  root.querySelectorAll('[data-action="calendar-week"]').forEach((button) => {
+  root.querySelectorAll('[data-action="cal-month"]').forEach((button) => {
     button.addEventListener('click', () => {
-      app.state.selectedCalendarWeek = Number(button.dataset.week);
-      app.view = views.calendar;
+      app.state.ui.calendarMonth = Number(button.dataset.idx);
       repaint();
     });
   });
@@ -225,6 +224,13 @@ export function bindViewActions({ app, root, repaint }) {
   root.querySelectorAll('[data-action="market-filter"]').forEach((select) => {
     select.addEventListener('change', () => {
       app.state.ui[select.dataset.key] = select.value;
+      repaint();
+    });
+  });
+
+  root.querySelectorAll('[data-action="market-set"]').forEach((button) => {
+    button.addEventListener('click', () => {
+      app.state.ui[button.dataset.key] = button.dataset.value;
       repaint();
     });
   });

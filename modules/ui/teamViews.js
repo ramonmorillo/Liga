@@ -162,57 +162,52 @@ export function teamDetailView(state) {
       </tbody></table></div>
     </section>`;
 
-  const slotCard = (slot) => {
+  const ringClass = (pct) => (pct >= 90 ? 'ok' : pct >= 70 ? 'mid' : 'bad');
+  const slotCard = (slot, selectedId) => {
     const player = team.squad.find((entry) => entry.id === slot.playerId);
     const adaptation = Math.round((slot.adaptation || 0) * 100);
-    return `<button class="lineup-slot ${adaptation < 70 ? 'out-of-role' : ''}" data-action="select-slot" data-slot="${slot.slotId}" style="left:${slot.x}%;top:${slot.y}%;">
-      <strong>${player ? `${player.name} ${player.surname}` : 'Vacío'}</strong>
-      <span>${slot.role} · ${player ? (player.specificPosition || player.position) : '—'} · Ajuste ${adaptation}%</span>
+    const rating = player ? Math.round(playerScore(player)) : '–';
+    return `<button class="tv-slot ${ringClass(adaptation)} ${slot.slotId === selectedId ? 'sel' : ''}" data-action="select-slot" data-slot="${slot.slotId}" style="left:${slot.x}%;top:${slot.y}%;" title="${slot.role} · Ajuste ${adaptation}%">
+      <span class="tv-disc"><b>${rating}</b></span>
+      <span class="tv-name"><small>${player ? player.name[0] + '.' : ''}</small> ${player ? player.surname : 'Vacío'}</span>
+      <span class="tv-pos">${slot.role}</span>
     </button>`;
   };
-  const getSwapComparison = (slotId, incomingId) => {
+  const swapTitle = (slotId, incomingId) => {
     const slot = lineupSlots.find((entry) => entry.slotId === slotId);
-    const outgoing = team.squad.find((entry) => entry.id === slot?.playerId);
-    const incoming = team.squad.find((entry) => entry.id === incomingId);
-    if (!outgoing || !incoming) return '';
-    const outgoingStatus = buildPlayerStatusBadge(outgoing);
-    const incomingStatus = buildPlayerStatusBadge(incoming);
-    return `<div class="swap-compare">
-      <strong>Comparativa cambio</strong>
-      <div><span>Sale:</span> ${outgoing.name} ${outgoing.surname} · ${outgoing.specificPosition || outgoing.position} · ${outgoingStatus.label} · Energía ${outgoing.energy}</div>
-      <div><span>Entra:</span> ${incoming.name} ${incoming.surname} · ${incoming.specificPosition || incoming.position} · ${incomingStatus.label} · Energía ${incoming.energy}</div>
-    </div>`;
+    const out = team.squad.find((entry) => entry.id === slot?.playerId);
+    const inc = team.squad.find((entry) => entry.id === incomingId);
+    if (!out || !inc) return '';
+    return `Sale ${out.surname} (${Math.round(playerScore(out))}, energía ${out.energy}) · Entra ${inc.surname} (${Math.round(playerScore(inc))}, energía ${inc.energy})`;
   };
   const coachFit = getCoachTacticalFit(team, team.lineup);
   const selectedSlot = state.ui.selectedLineupSlot || lineupSlots[0]?.slotId;
-  const lineupTab = `<section class="card">
-      <h3>Once titular</h3>
-      <p class="small">Ajuste entrenador: <strong>${Math.round(coachFit.fit * 100)}%</strong> · Impacto ${coachFit.penalty < 1 ? 'penalización' : 'bonificación'} x${coachFit.penalty.toFixed(2)} · ${coachFit.reason}</p>
-      <div class="pitch">
-        <div class="pitch-zone defensive"></div>
-        <div class="pitch-zone middle"></div>
-        <div class="pitch-zone attack"></div>
-        <div class="center-circle"></div>
-        <div class="center-spot"></div>
-        <div class="box top"></div>
-        <div class="goal-box top"></div>
-        <div class="box bottom"></div>
-        <div class="goal-box bottom"></div>
-        <div class="goal top"></div>
-        <div class="goal bottom"></div>
-        ${lineupSlots.map(slotCard).join('')}
+  const fitPct = Math.round(coachFit.fit * 100);
+  const selSlot = lineupSlots.find((entry) => entry.slotId === selectedSlot);
+  const selPlayer = team.squad.find((entry) => entry.id === selSlot?.playerId);
+  const lineupTab = `<section class="card tv-card">
+      <div class="tv-strip">
+        <span class="tv-crest">${crestSvg(team, 30)}</span>
+        <strong>${team.shortName || team.name}</strong>
+        <span class="tv-form">${team.lineup.formation}</span>
+        <span class="tv-fit ${ringClass(fitPct)}" title="${coachFit.reason}">Entrenador ${fitPct}%</span>
       </div>
-      <h4>Banquillo</h4>
-      <div class="table-wrap"><table><thead><tr><th>Jugador</th><th>Pos</th><th>Nivel</th><th>Acción</th></tr></thead><tbody>
+      <div class="pitch tv-pitch">
+        <div class="pitch-zone defensive"></div><div class="pitch-zone middle"></div><div class="pitch-zone attack"></div>
+        <div class="center-circle"></div><div class="center-spot"></div>
+        <div class="box top"></div><div class="goal-box top"></div><div class="box bottom"></div><div class="goal-box bottom"></div>
+        ${lineupSlots.map((slot) => slotCard(slot, selectedSlot)).join('')}
+      </div>
+      <h4 class="tv-bench-title">Banquillo ${selPlayer ? `<small>· pulsa un suplente para sustituir a ${selPlayer.surname}</small>` : '<small>· elige primero un jugador en el campo</small>'}</h4>
+      <div class="tv-bench">
       ${(team.lineup?.bench || []).map((playerId) => {
     const player = team.squad.find((entry) => entry.id === playerId);
     if (!player) return '';
-    return `<tr><td>${player.name} ${player.surname}</td><td>${player.specificPosition || player.position}</td><td>${Math.round(playerScore(player))}</td><td>
-      <button class="btn" data-action="swap-lineup" data-team="${team.id}" data-slot="${selectedSlot}" data-player="${player.id}" ${selectedSlot ? '' : 'disabled'}>Entrar por slot ${selectedSlot || '—'}</button>
-      ${selectedSlot ? getSwapComparison(selectedSlot, player.id) : ''}
-    </td></tr>`;
-  }).join('') || '<tr><td colspan="4">Sin suplentes disponibles.</td></tr>'}
-      </tbody></table></div>
+    return `<button class="tv-chip" data-action="swap-lineup" data-team="${team.id}" data-slot="${selectedSlot}" data-player="${player.id}" ${selectedSlot ? '' : 'disabled'} title="${swapTitle(selectedSlot, player.id)}">
+      <span class="tv-disc sm"><b>${Math.round(playerScore(player))}</b></span><span class="tv-name">${player.surname}</span><span class="tv-pos">${player.specificPosition || player.position}</span>
+    </button>`;
+  }).join('') || '<p class="small">Sin suplentes disponibles.</p>'}
+      </div>
     </section>`;
 
   const honoursTab = clubHistoryBlock(state, team);
