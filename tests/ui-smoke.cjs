@@ -51,12 +51,16 @@ const server = http.createServer((req, res) => {
     // Pantalla de inicio → selección de club (un club de Segunda) → nombre de mánager → empezar.
   await page.waitForSelector('[data-action="title-new"]');
   await page.click('[data-action="title-new"]');
+  await page.waitForSelector('#ng-manager');
+  if (!(await page.isDisabled('[data-action="manager-next"]'))) errors.push('[manager] «Continuar» debería estar desactivado sin nombre');
+  await page.fill('#ng-manager', 'Prueba <b>');
+  await page.click('[data-action="manager-next"]');
   await page.waitForSelector('.club-card');
   await page.click('[data-division="2"]');
   await page.click('.club-card[data-club="d2-3"]');
-  await page.fill('#ng-manager', 'Prueba <b>');
   await page.click('[data-action="start-game"]');
   await page.waitForSelector('#main-nav button');
+  if (!(await page.textContent('#gh-manager')).includes('Prueba <b>')) errors.push('[manager] el nombre no sale en la cabecera');
   if (await page.isHidden('#review-banner')) errors.push('[falta aviso] LISTA PENDIENTE DE REVISIÓN no visible');
   const views = await visitAllViews();
   const startSeason = await page.textContent('#season-label');
