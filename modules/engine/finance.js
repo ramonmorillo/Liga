@@ -62,9 +62,9 @@ export function assignSeasonPrizeMoney(state, summary, promotedTeams = []) {
   pushIf(grantPrizeOnce(state, leagueChampion, PRIZE_AMOUNTS.league, 'league-title', 'ganar la Liga', { competition: 'league' }));
   pushIf(grantPrizeOnce(state, cupChampion, PRIZE_AMOUNTS.cup, 'cup-title', 'ganar la Copa Nacional', { competition: 'cup' }));
   pushIf(grantPrizeOnce(state, supercupWinner, PRIZE_AMOUNTS.supercup, 'supercup-title', 'ganar la Supercopa Nacional', { competition: 'supercup' }));
-  pushIf(grantPrizeOnce(state, internationalSupercupWinner, PRIZE_AMOUNTS.internationalSupercup, 'international-supercup-title', 'ganar la Supercopa Internacional', { competition: 'internationalSupercup' }));
-  pushIf(grantPrizeOnce(state, championsWinner, PRIZE_AMOUNTS.champions, 'international-champions', 'ganar la Copa de Campeones', { competition: 'champions' }));
-  pushIf(grantPrizeOnce(state, cupWinnersWinner, PRIZE_AMOUNTS.internationalSecondary, 'international-cupwinners', 'ganar la Copa de Campeones de Copa', { competition: 'cupWinners' }));
+  pushIf(grantPrizeOnce(state, internationalSupercupWinner, PRIZE_AMOUNTS.internationalSupercup, 'international-supercup-title', 'ganar la Supercopa de Europa', { competition: 'internationalSupercup' }));
+  pushIf(grantPrizeOnce(state, championsWinner, PRIZE_AMOUNTS.champions, 'international-champions', 'ganar la UEFA Champions League', { competition: 'champions' }));
+  pushIf(grantPrizeOnce(state, cupWinnersWinner, PRIZE_AMOUNTS.internationalSecondary, 'international-cupwinners', 'ganar la UEFA Europa League', { competition: 'cupWinners' }));
   pushIf(grantPrizeOnce(state, continentalWinner, PRIZE_AMOUNTS.internationalSecondary, 'international-continental2', 'ganar la Copa Continental', { competition: 'continental2' }));
   promotedTeams.forEach((team) => {
     pushIf(grantPrizeOnce(state, team, PRIZE_AMOUNTS.promotion, 'promotion', 'ascenso a Primera División', { competition: 'promotion' }));

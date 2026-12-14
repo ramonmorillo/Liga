@@ -86,3 +86,18 @@ test('la partida guarda el nombre del mánager y por defecto (modo pruebas) la l
   assert.equal(def.userTeamId, 'd1-1');
   assert.equal(createNewGame(1, { userTeamId: 'zzz' }).userTeamId, 'd1-1');
 });
+
+test('clubes europeos reales: 6 ligas, nombres únicos, valores en rango y nombres de competición UEFA', async () => {
+  const { EUROPE_LEAGUES, EUROPEAN_COMPETITION_NAMES } = await import('../data/europeClubs.js');
+  assert.equal(EUROPE_LEAGUES.length, 6);
+  const names = EUROPE_LEAGUES.flatMap((l) => l.clubs.map((c) => c.name));
+  assert.equal(new Set(names).size, names.length);
+  for (const league of EUROPE_LEAGUES) {
+    assert.ok(league.clubs.length >= 5 && league.clubs.length <= 8, league.key);
+    for (const club of league.clubs) {
+      assert.ok(club.strength >= 55 && club.strength <= 86 && club.prestige >= 40 && club.prestige <= 85, club.name);
+      assert.equal(club.colors.length, 2);
+    }
+  }
+  assert.equal(EUROPEAN_COMPETITION_NAMES.champions, 'UEFA Champions League');
+});

@@ -1,22 +1,5 @@
+import { EUROPEAN_COMPETITION_NAMES, EUROPE_LEAGUES } from '../../data/europeClubs.js';
 import { randInt, shuffle } from '../core/rng.js';
-
-const LEAGUES = [
-  { key: 'iberia', country: 'España', language: 'es', familyName: 'Liga Corona Íbera', tierName: 'División', cupName: 'Copa Corona Íbera' },
-  { key: 'albion', country: 'Inglaterra', language: 'en', familyName: 'Albion Crown League', tierName: 'Division', cupName: 'Albion Crown Cup' },
-  { key: 'gaulle', country: 'Francia', language: 'fr', familyName: 'Ligue Couronne Gauloise', tierName: 'Division', cupName: 'Coupe Couronne Gauloise' },
-  { key: 'italia', country: 'Italia', language: 'it', familyName: 'Lega Corona Italica', tierName: 'Divisione', cupName: 'Coppa Corona Italica' },
-  { key: 'teutonia', country: 'Alemania', language: 'de', familyName: 'Kronenliga Teutonia', tierName: 'Staffel', cupName: 'Teutonia Kronenpokal' },
-  { key: 'lusitania', country: 'Portugal', language: 'pt', familyName: 'Liga Coroa Lusitana', tierName: 'Divisão', cupName: 'Taça Coroa Lusitana' },
-];
-
-const TOKENS = {
-  iberia: ['Atlético Candela', 'Real Bahía', 'Unión Sierra', 'Deportivo Albor', 'CD Encina', 'Racing Costa', 'Sporting Bruma', 'CF Vega'],
-  albion: ['Kingsbridge Rovers', 'Northport Athletic', 'Wessex Albion', 'Redminster', 'Bristol Harbours', 'County Forge', 'Eastford Vale', 'Ironbridge Town'],
-  gaulle: ['Olympique Cendré', 'Racing Loire', 'Union Maritime', 'FC Lumière', 'Stade Ventoux', 'AC Azur', 'AS Verdier', 'Athlétique Dorée'],
-  italia: ['Atletica Tirrena', 'Unione Dorica', 'SC Riviera', 'AC Azzurra', 'Virtus Vermiglia', 'Calcio Verde', 'US Alba', 'FC Dorata'],
-  teutonia: ['Dynamo Nordlicht', 'Union Eisenwald', 'SV Blauhafen', 'TSV Grünstadt', 'SC Goldufer', 'Lok Silbertal', 'Roter Sternwerk', 'Adlerkreis'],
-  lusitania: ['Sporting Atlântico', 'União Ribeira', 'Clube da Serra', 'FC Douramar', 'SC Vanguarda', 'Atlético Minho', 'Bairro Azulense', 'Estrela Verdejo'],
-};
 
 function makeTeamId(leagueKey, idx) {
   return `${leagueKey}-t${idx + 1}`;
@@ -32,12 +15,12 @@ function leagueCupName(leagueMeta) {
 }
 
 function buildLeagueTeams(leagueMeta) {
-  const names = TOKENS[leagueMeta.key] || TOKENS.iberia;
-  return names.slice(0, 8).map((name, idx) => ({
+  // Clubes reales (data/europeClubs.js); cada temporada la fuerza varía un poco (forma del año).
+  return leagueMeta.clubs.map((club, idx) => ({
     id: makeTeamId(leagueMeta.key, idx),
-    name,
-    strength: randInt(60, 83),
-    prestige: randInt(48, 82),
+    name: club.name,
+    strength: Math.max(55, Math.min(86, club.strength + randInt(-3, 3))),
+    prestige: club.prestige,
   }));
 }
 
@@ -119,18 +102,14 @@ function simulateLeague(leagueMeta) {
 }
 
 export function simulateExternalEuropeSeason(season) {
-  const leagues = LEAGUES.map(simulateLeague);
+  const leagues = EUROPE_LEAGUES.map(simulateLeague);
   const qualifiers = {
     champions: leagues.map((league) => ({ source: league.name, teamId: league.europeSlots.champions[0].teamId, teamName: league.europeSlots.champions[0].teamName })),
     cupWinners: leagues.map((league) => ({ source: league.name, teamId: league.europeSlots.cupWinners[0].teamId, teamName: league.europeSlots.cupWinners[0].teamName })),
     continental2: leagues.flatMap((league) => league.europeSlots.continental2.map((row) => ({ source: league.name, teamId: row.teamId, teamName: row.teamName }))),
   };
 
-  const competitions = {
-    champions: 'Copa Estelar Dorada',
-    cupWinners: 'Copa de Ganadores Azules',
-    continental2: 'Copa Continental Verde',
-  };
+  const competitions = EUROPEAN_COMPETITION_NAMES;
 
   return { season, leagues, qualifiers, competitions };
 }

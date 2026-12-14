@@ -106,7 +106,7 @@ export function internationalCompetitionsView(state) {
       </div>
     </article>
     ${tournamentBlock(state.tournaments[active.tournamentKey])}
-    <article class="card"><h3>Ligas europeas ficticias</h3>
+    <article class="card"><h3>Ligas europeas (clubes reales de la UEFA 2026/27)</h3>
     <div class="table-wrap"><table><thead><tr><th>Liga</th><th>Campeón</th><th>Campeón de copa</th></tr></thead><tbody>
     ${(state.europeExternal.leagues || []).map((l) => `<tr><td>${l.name}</td><td>${l.champion}</td><td>${l.cupChampion}</td></tr>`).join('') || '<tr><td colspan="3">Se generarán al cerrar la temporada 1.</td></tr>'}
     </tbody></table></div></article>

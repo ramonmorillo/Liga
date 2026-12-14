@@ -1,4 +1,7 @@
+import { EUROPE_LEAGUES } from '../../data/europeClubs.js';
 import { randInt } from '../core/rng.js';
+
+const REAL_CLUBS = new Map(EUROPE_LEAGUES.flatMap((league) => league.clubs.map((club) => [club.name, club])));
 
 function buildExternalPlayers(teamId) {
   const shape = [
@@ -40,13 +43,17 @@ export function getExternalTournamentTeam(state, ref) {
   fill('MED', 3);
   fill('DEL', 3);
 
+  const real = REAL_CLUBS.get(ref.name);
+  const strength = 72 + randInt(0, 7);
+  const prestige = 64 + randInt(0, 13);
   const team = {
     id: teamId,
     name: ref.name || 'Equipo internacional',
-    strength: 72 + randInt(0, 7),
-    prestige: 64 + randInt(0, 13),
+    // Club real conocido: usa su fuerza y colores estimados; el azar se consume igual que antes.
+    strength: real ? real.strength : strength,
+    prestige: real ? real.prestige : prestige,
     style: 'Transiciones',
-    colors: ['#1f2937', '#d1d5db'],
+    colors: real ? real.colors : ['#1f2937', '#d1d5db'],
     fanMood: 'expectante',
     stadium: { name: `${ref.name || 'Internacional'} Arena`, capacity: 42000 },
     lineup: { formation: '4-3-3', starters, bench: [] },
