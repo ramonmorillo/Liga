@@ -394,3 +394,24 @@ td .btn.primary, td .btn.danger { margin-right: 0.25rem; }
 @keyframes flashin { from { opacity: 0; } to { opacity: 1; } }
 .live-flash.red, .live-flash.penaltyMiss { background: rgba(229,72,77,0.2); border-color: #e5484d; }
 @media (prefers-reduced-motion: reduce) { .recap-ev, .ev, .recap-verdict, .live-flash, .confetti i { animation: none; } }
+
+/* Calendario mensual */
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cal-head h2{margin:0;text-transform:capitalize}
+.cal-legend{display:flex;gap:10px;align-items:center;margin:8px 0;font-size:.8rem;flex-wrap:wrap}
+.cal-legend span{padding:0 8px;border-left:4px solid;border-radius:0}
+.cal-legend small{opacity:.6;margin-left:auto}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal-dow{text-align:center;font-weight:700;font-size:.75rem;opacity:.6;padding:4px 0}
+.cal-cell{min-height:84px;border-radius:8px;background:rgba(255,255,255,.04);padding:4px;display:flex;flex-direction:column;gap:3px;overflow:hidden}
+.cal-cell.empty{background:none}
+.cal-cell.has{background:rgba(255,255,255,.09)}
+.cal-day{font-size:.7rem;opacity:.6}
+.cal-fx{display:flex;align-items:center;gap:4px;border:0;border-left:4px solid;border-radius:6px;padding:2px 4px;background:rgba(0,0,0,.28);color:inherit;font:inherit;font-size:.72rem;text-align:left;cursor:default;min-width:0}
+button.cal-fx{cursor:pointer}
+.cal-fx .cal-opp{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal-fx small{opacity:.6;font-size:.6rem}
+.cal-fx b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.c-league{border-color:#38bdf8}.c-cup{border-color:#f59e0b}.c-intl{border-color:#a78bfa}
+.cal-fx.res-w{background:rgba(34,197,94,.28)}.cal-fx.res-l{background:rgba(239,68,68,.28)}.cal-fx.res-d{background:rgba(148,163,184,.28)}
+@media(max-width:640px){.cal-cell{min-height:64px;padding:2px}.cal-fx{flex-direction:column;padding:2px;gap:1px;border-left-width:3px}.cal-fx b{font-size:.62rem}.cal-fx .cal-opp,.cal-fx small{display:none}}

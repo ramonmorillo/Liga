@@ -84,10 +84,9 @@ export function bindViewActions({ app, root, repaint }) {
     });
   });
 
-  root.querySelectorAll('[data-action="calendar-week"]').forEach((button) => {
+  root.querySelectorAll('[data-action="cal-month"]').forEach((button) => {
     button.addEventListener('click', () => {
-      app.state.selectedCalendarWeek = Number(button.dataset.week);
-      app.view = views.calendar;
+      app.state.ui.calendarMonth = Number(button.dataset.idx);
       repaint();
     });
   });
