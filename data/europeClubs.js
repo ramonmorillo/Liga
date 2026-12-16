@@ -4,8 +4,7 @@
 // ⚠ ESTIMACIONES AJUSTABLES: fuerza (60-83) y prestigio (48-82) son valoraciones mías, no datos oficiales;
 // los colores son aproximados. Cada liga simula con los clubes de ese país que figuran en las listas de la UEFA
 // (no con la liga completa): de 5 a 8 clubes por país. Las 4 ligas marcadas `full: true` (Inglaterra, Italia,
-// Alemania, Francia) llevan la 1.ª división completa; composición = temporada 2025-26 (no sé con seguridad quién asciende/desciende
-// para 2026-27: revisar). Se simulan fecha a fecha en modules/engine/foreignLeagues.js.
+// Alemania, Francia) llevan la 1.ª división completa; composición = temporada 2025-26 salvo Serie A (lista 2026-27 de legaseriea.it, 16-12-2026); el resto está pendiente de revisar para 2026-27. Se simulan fecha a fecha en modules/engine/foreignLeagues.js.
 function c(name, strength, prestige, c1, c2) {
   return { name, strength, prestige, colors: [c1, c2] };
 }
@@ -79,9 +78,9 @@ export const EUROPE_LEAGUES = [
       c('Cagliari', 61, 50, '#a6192e', '#1a2f5a'),
       c('Parma', 61, 50, '#f5d000', '#1a2f5a'),
       c('Lecce', 60, 48, '#f5d000', '#c8102e'),
-      c('Hellas Verona', 60, 48, '#f5d000', '#1a2f5a'),
-      c('Cremonese', 58, 44, '#c8102e', '#7a7a7a'),
-      c('Pisa', 58, 44, '#1a1a1a', '#2a6db5'),
+      c('Frosinone', 58, 44, '#f5d000', '#1a5fb4'),
+      c('Monza', 59, 48, '#d3202f', '#f5f5f5'),
+      c('Venezia', 58, 46, '#1a1a1a', '#f08a00'),
     ],
   },
   {

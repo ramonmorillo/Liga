@@ -47,6 +47,27 @@ export const CREST_FILES = {
   'ud-las-palmas': 'ud-las-palmas.png',
   'valencia-cf': 'valencia-cf.png',
   'villarreal-cf': 'villarreal-cf.png',
+  // Serie A: escudos de media-sdp.legaseriea.it (web oficial de la Lega Serie A, uso autorizado por el dueño del proyecto, 16-12-2026).
+  'atalanta': 'atalanta.webp',
+  'bolonia': 'bolonia.webp',
+  'cagliari': 'cagliari.webp',
+  'como': 'como.webp',
+  'fiorentina': 'fiorentina.webp',
+  'frosinone': 'frosinone.webp',
+  'genoa': 'genoa.webp',
+  'inter': 'inter.webp',
+  'juventus': 'juventus.webp',
+  'lazio': 'lazio.webp',
+  'lecce': 'lecce.webp',
+  'milan': 'milan.webp',
+  'monza': 'monza.webp',
+  'napoli': 'napoli.webp',
+  'parma': 'parma.webp',
+  'roma': 'roma.webp',
+  'sassuolo': 'sassuolo.webp',
+  'torino': 'torino.webp',
+  'udinese': 'udinese.webp',
+  'venezia': 'venezia.webp',
 };
 
 export function crestKey(name) {

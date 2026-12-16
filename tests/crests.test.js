@@ -1,3 +1,4 @@
+import { EUROPE_LEAGUES } from '../data/europeClubs.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -15,7 +16,7 @@ test('la clave del escudo es estable y única por club', () => {
 });
 
 test('cada archivo de escudo registrado existe y pertenece a un club de la lista', () => {
-  const keys = new Set(clubs.map((c) => crestKey(c.name)));
+  const keys = new Set([...clubs, ...EUROPE_LEAGUES.flatMap((l) => l.clubs)].map((c) => crestKey(c.name)));
   for (const [key, file] of Object.entries(CREST_FILES)) {
     assert.ok(keys.has(key), `escudo "${key}" no corresponde a ningún club`);
     assert.ok(fs.existsSync(path.join(ROOT, 'assets/crests', file)), `falta assets/crests/${file}`);
