@@ -90,6 +90,7 @@ export function runWeek(state) {
     const leader = leaderBonus(team);
     team.squad.forEach((player) => updatePlayer(team, player, intensity, leader));
     team.trainLog.weeks += 1;
+    updateSharpness(team);
     FOCUS_GROUPS[focus].forEach((group) => {
       team.trainLog[group] += INTENSITY_VALUE[intensity] / FOCUS_GROUPS[focus].length;
     });
@@ -103,6 +104,39 @@ export function runWeek(state) {
       team.lineup = autoPickLineup(team, team.tactics.formation);
     }
   });
+}
+
+const SHARP_TARGET = { baja: 40, media: 62, alta: 78 };
+export const sharpnessOf = (team) => team.sharpness ?? 60;
+
+/**
+ * Puesta a punto (0–100): el entrenamiento sube o baja el rendimiento de TODOS los clubes. Suave hacia un objetivo
+ * que depende de la intensidad y de la calidad del cuerpo técnico; entrenar fuerte con la plantilla cansada la hunde.
+ */
+function updateSharpness(team) {
+  const { intensity } = team.training;
+  const staff = (team.staff.fitness + team.staff.technical) / 2;
+  const target = SHARP_TARGET[intensity] + (staff - 60) / 4;
+  const lineup = (team.lineup?.starters || []).map((id) => team.squad.find((p) => p.id === id)).filter(Boolean);
+  const tiredShare = lineup.length ? lineup.filter((p) => p.energy < LOW_ENERGY).length / lineup.length : 0;
+  const penalty = intensity === 'alta' ? tiredShare * 14 : 0;
+  team.sharpness = Math.round(Math.max(10, Math.min(100, sharpnessOf(team) + (target - penalty - sharpnessOf(team)) * 0.25)) * 10) / 10;
+}
+
+/** Multiplicadores de rendimiento en partido por el entrenamiento: global (≈ −8 % a +8 %) y un extra del foco elegido (hasta ~+5 %). */
+export function trainingMatchEffect(team) {
+  const sharp = sharpnessOf(team);
+  const all = 1 + (sharp - 60) * 0.002;
+  const extra = 0.03 * (sharp / 60);
+  const focus = team.training?.focus || 'equilibrado';
+  return {
+    all,
+    creation: 1 + (focus === 'técnico' ? extra : 0),
+    finishing: 1 + (focus === 'técnico' ? extra : 0),
+    defense: 1 + (focus === 'táctico' ? extra : 0),
+    press: 1 + (focus === 'físico' ? extra : 0),
+    keeper: 1 + (focus === 'porteros' ? extra : 0),
+  };
 }
 
 export function resetTrainingLog(team) {
