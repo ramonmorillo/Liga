@@ -4,7 +4,7 @@
 // ⚠ ESTIMACIONES AJUSTABLES: fuerza (60-83) y prestigio (48-82) son valoraciones mías, no datos oficiales;
 // los colores son aproximados. Cada liga simula con los clubes de ese país que figuran en las listas de la UEFA
 // (no con la liga completa): de 5 a 8 clubes por país. Las 4 ligas marcadas `full: true` (Inglaterra, Italia,
-// Alemania, Francia) llevan la 1.ª división completa; composición = temporada 2025-26 salvo Serie A (lista 2026-27 de legaseriea.it, 16-12-2026); el resto está pendiente de revisar para 2026-27. Se simulan fecha a fecha en modules/engine/foreignLeagues.js.
+// Alemania, Francia) llevan la 1.ª división completa; composición = temporada 2025-26 salvo Serie A y Ligue 1 (listas 2026-27 de legaseriea.it y ligue1.com, 16-12-2026); el resto está pendiente de revisar para 2026-27. Se simulan fecha a fecha en modules/engine/foreignLeagues.js.
 function c(name, strength, prestige, c1, c2) {
   return { name, strength, prestige, colors: [c1, c2] };
 }
@@ -97,12 +97,12 @@ export const EUROPE_LEAGUES = [
       c('Estrasburgo', 65, 52, '#0a5ca8', '#f5f5f5'),
       c('Brest', 63, 48, '#e2001a', '#f5f5f5'),
       c('Toulouse', 62, 50, '#5a2d82', '#f5f5f5'),
-      c('Nantes', 61, 56, '#f5d000', '#00a650'),
+      c('Troyes', 57, 45, '#1a5fb4', '#f5f5f5'),
       c('Auxerre', 58, 46, '#f5f5f5', '#1a5fb4'),
       c('Angers', 57, 44, '#1a1a1a', '#f5f5f5'),
       c('Le Havre', 57, 44, '#7ab8e8', '#1a2f5a'),
       c('Lorient', 57, 44, '#f08a00', '#1a1a1a'),
-      c('Metz', 56, 44, '#7a1e3a', '#f5f5f5'),
+      c('Le Mans', 56, 42, '#f5d000', '#c8102e'),
       c('Paris FC', 57, 46, '#1a5fb4', '#f5f5f5'),
     ],
   },
