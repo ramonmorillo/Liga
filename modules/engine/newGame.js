@@ -6,6 +6,7 @@ import { CURRENT_STATE_VERSION, defaultUiState, sortStandings, standingsFromTeam
 import { DEFAULT_RULES, roundsForTeams } from './rules.js';
 import { setSeasonObjective } from './board.js';
 import { setupTeam } from './clubs.js';
+import { ensureForeignLeagues } from './foreignLeagues.js';
 import { createFreeCoachProfile } from './coaches.js';
 import { generateDoubleRoundRobin } from './scheduler.js';
 
@@ -88,5 +89,6 @@ export function createNewGame(seed = freshSeed(), options = {}) {
   sortStandings(state.firstStandings);
   sortStandings(state.secondStandings);
   setSeasonObjective(state);
+  ensureForeignLeagues(state);
   return Object.assign(state, defaultUiState(state));
 }

@@ -10,6 +10,7 @@ import { moreView } from './moreView.js';
 import { standingsTable } from './renderers.js';
 import { endSeasonView, historyView, leagueScorersBlock } from './seasonViews.js';
 import { marketView } from './marketView.js';
+import { foreignLeaguesView } from './foreignView.js';
 import { teamDetailView, teamsView } from './teamViews.js';
 
 export function render(root, app) {
@@ -26,6 +27,7 @@ export function render(root, app) {
     [views.teamDetail]: () => teamDetailView(app.state),
     [views.cupNational]: () => cupNationalView(app.state),
     [views.international]: () => internationalCompetitionsView(app.state),
+    [views.foreign]: () => foreignLeaguesView(app.state),
     [views.honours]: () => honoursView(app.state),
     [views.history]: () => historyView(app.state),
     [views.endSeason]: () => endSeasonView(app.state),

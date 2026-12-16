@@ -491,3 +491,11 @@ button.cal-fx{cursor:pointer}
 .dg-team{display:flex;align-items:center;gap:6px;min-width:0}.dg-team.away{justify-content:flex-end;text-align:right}
 .dg-goals{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:.7rem;opacity:.65;margin-top:3px}.dg-goals span:last-child{text-align:right}
 .gate-box{display:flex;flex-wrap:wrap;gap:8px 18px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.07);margin:8px 0}.gate-box b{color:#fbbf24}
+
+.fl-team{display:inline-flex;align-items:center;gap:.45rem}
+.fl-games{display:grid;gap:.3rem}
+.fl-game{display:grid;grid-template-columns:1fr auto 1fr;gap:.6rem;align-items:center;padding:.3rem .5rem;border-radius:8px;background:var(--panel)}
+.fl-home{text-align:right;display:inline-flex;justify-content:flex-end;align-items:center;gap:.4rem}
+.fl-away{display:inline-flex;align-items:center;gap:.4rem}
+.fl-score{text-align:center;min-width:3rem}
+.fl-nav{display:flex;gap:.5rem;margin:.4rem 0}

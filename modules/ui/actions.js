@@ -85,6 +85,20 @@ export function bindViewActions({ app, root, repaint }) {
     });
   });
 
+  root.querySelectorAll('[data-action="foreign-league"]').forEach((button) => {
+    button.addEventListener('click', () => {
+      app.state.ui.foreignLeague = button.dataset.key;
+      app.state.ui.foreignRound = null;
+      repaint();
+    });
+  });
+  root.querySelectorAll('[data-action="foreign-round"]').forEach((button) => {
+    button.addEventListener('click', () => {
+      app.state.ui.foreignRound = Number(button.dataset.idx);
+      repaint();
+    });
+  });
+
   root.querySelectorAll('[data-action="cal-month"]').forEach((button) => {
     button.addEventListener('click', () => {
       app.state.ui.calendarMonth = Number(button.dataset.idx);

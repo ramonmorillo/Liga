@@ -6,7 +6,7 @@ import { allTeams, getTeamById, sortStandings } from '../core/state.js';
 import { getSeasonAwards } from './awards.js';
 import { priorityByType } from './calendar.js';
 import { simulateDateByEvent } from './dateRunner.js';
-import { simulateExternalEuropeSeason } from './europe.js';
+import { closeForeignSeason } from './foreignLeagues.js';
 import { computeEuropeSlots } from './europeSlots.js';
 import { assignSeasonPrizeMoney, registerFinancialEvent } from './finance.js';
 import { archivePlayers, pushSeasonHistory, registerClubSeasonSnapshot, registerTeamTitle } from './history.js';
@@ -247,9 +247,14 @@ export function finalizeSeason(state) {
     throw new Error(`No se pudo persistir el histórico de la temporada ${summary.season}`);
   }
 
-  const external = simulateExternalEuropeSeason(state.season);
+  const external = closeForeignSeason(state);
   state.europeExternal.leagues = external.leagues;
-  state.europeExternal.history.push(external);
+  // Historial compacto (las tablas completas solo se guardan de la última temporada).
+  state.europeExternal.history.push({
+    season: external.season,
+    leagues: external.leagues.map((l) => ({ key: l.key, name: l.name, champion: l.champion, cupChampion: l.cupChampion })),
+    qualifiers: external.qualifiers,
+  });
 
   const stayFirst = state.firstStandings.map((row) => getTeamById(state, row.teamId)).filter((team) => !relegated.includes(team));
   const staySecond = state.secondStandings.map((row) => getTeamById(state, row.teamId)).filter((team) => !promoted.includes(team));
