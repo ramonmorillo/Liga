@@ -481,3 +481,12 @@ button.cal-fx{cursor:pointer}
 .mk-offer>span:first-child{min-width:0}
 .mk-state{font-size:.7rem;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.1)}.mk-state.counter{background:rgba(245,158,11,.3)}
 .mk-own header small{display:flex;align-items:center;gap:5px}
+
+/* Resumen de fecha sin partido propio */
+.dg-card{max-width:640px;max-height:86vh;overflow:auto}
+.dg-title{margin:14px 0 6px;font-size:.9rem;color:#fbbf24}
+.dg-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.dg-row{padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.06)}
+.dg-main{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+.dg-team{display:flex;align-items:center;gap:6px;min-width:0}.dg-team.away{justify-content:flex-end;text-align:right}
+.dg-goals{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:.7rem;opacity:.65;margin-top:3px}.dg-goals span:last-child{text-align:right}

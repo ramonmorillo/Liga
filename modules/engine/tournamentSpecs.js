@@ -7,18 +7,17 @@ const cupRoundFormat = [
   { round: 'Final', slots: 1, twoLegged: false, anchors: [19] },
 ];
 
-export const euroRoundFormat = [
-  { round: 'Cuartos', slots: 2, twoLegged: true, anchors: [8, 9] },
-  { round: 'Semifinal', slots: 2, twoLegged: true, anchors: [13, 14] },
-  { round: 'Final', slots: 1, twoLegged: false, anchors: [18] },
+// Las tres competiciones europeas se juegan igual: 16 clubes, desde octavos (ida y vuelta; final a partido único).
+// `offset` escalona las fechas para que no coincidan los tres torneos el mismo día.
+const europeFormat = (offset) => [
+  { round: 'Octavos', slots: 2, twoLegged: true, anchors: [5 + offset, 6 + offset] },
+  { round: 'Cuartos', slots: 2, twoLegged: true, anchors: [10 + offset, 11 + offset] },
+  { round: 'Semifinal', slots: 2, twoLegged: true, anchors: [15 + offset, 16 + offset] },
+  { round: 'Final', slots: 1, twoLegged: false, anchors: [21 + offset] },
 ];
-
-export const continentalRoundFormat = [
-  { round: 'Octavos', slots: 2, twoLegged: true, anchors: [6, 7] },
-  { round: 'Cuartos', slots: 2, twoLegged: true, anchors: [11, 12] },
-  { round: 'Semifinal', slots: 2, twoLegged: true, anchors: [16, 17] },
-  { round: 'Final', slots: 1, twoLegged: false, anchors: [20] },
-];
+export const euroRoundFormat = europeFormat(0);
+export const europaRoundFormat = europeFormat(0.3);
+export const continentalRoundFormat = europeFormat(0.6);
 
 const supercupRoundFormat = [
   { round: 'Final', slots: 1, twoLegged: false, anchors: [1] },
@@ -32,8 +31,8 @@ const TOURNAMENT_SPECS = {
   supercup: { key: 'supercup', title: 'Supercopa Nacional', type: 'supercup', roundFormat: supercupRoundFormat, requiredFromSeason: 2, slots: 2 },
   internationalSupercup: { key: 'internationalSupercup', title: 'Supercopa de Europa', type: 'supercup', roundFormat: internationalSupercupRoundFormat, requiredFromSeason: 2, slots: 2 },
   cup: { key: 'cup', title: 'Copa Nacional', type: 'cup', roundFormat: cupRoundFormat, requiredFromSeason: 1, slots: 16 },
-  champions: { key: 'champions', title: 'UEFA Champions League', type: 'international', roundFormat: euroRoundFormat, requiredFromSeason: 2, slots: 8 },
-  cupWinners: { key: 'cupWinners', title: 'UEFA Europa League', type: 'international', roundFormat: euroRoundFormat, requiredFromSeason: 2, slots: 8 },
+  champions: { key: 'champions', title: 'UEFA Champions League', type: 'international', roundFormat: euroRoundFormat, requiredFromSeason: 2, slots: 16 },
+  cupWinners: { key: 'cupWinners', title: 'UEFA Europa League', type: 'international', roundFormat: europaRoundFormat, requiredFromSeason: 2, slots: 16 },
   continental2: { key: 'continental2', title: 'UEFA Conference League', type: 'international', roundFormat: continentalRoundFormat, requiredFromSeason: 2, slots: 16 },
 };
 

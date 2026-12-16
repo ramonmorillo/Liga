@@ -61,15 +61,25 @@ function deriveTournamentParticipants(state, key) {
     return [...teams].sort(byPrestige).map((team) => ({ id: team.id, name: team.name }));
   }
 
-  const ext = state.europeExternal?.leagues || [];
-  const extChampions = ext.map((league) => ({ id: `ext:${league.championTeamId}`, name: league.champion }));
-  const extCup = ext.map((league) => ({ id: `ext:${league.cupChampionTeamId}`, name: league.cupChampion }));
-  const extCont = ext.flatMap((league) => league.table.slice(1, 3).map((row) => ({ id: `ext:${row.teamId}`, name: row.teamName })));
+  // Clubes extranjeros: se ordenan por puesto final en su liga (y, a igualdad, por fuerza) y se reparten en cascada:
+  // primero Champions, luego Europa League y luego Conference, hasta completar 16 plazas en cada torneo.
+  const ext = (state.europeExternal?.leagues || []).flatMap((league) => league.table.map((row, idx) => ({
+    id: `ext:${row.teamId}`,
+    name: row.teamName,
+    idx,
+    strength: league.teams?.find((t) => t.id === row.teamId)?.strength || 0,
+  }))).sort((a, b) => a.idx - b.idx || b.strength - a.strength);
   const domestic = state.europeSlots || { champions: [], cupWinners: [], continental2: [] };
-
-  if (key === 'champions') return [...domestic.champions, ...extChampions].slice(0, 8);
-  if (key === 'cupWinners') return [...domestic.cupWinners, ...extCup].slice(0, 8);
-  if (key === 'continental2') return [...domestic.continental2, ...extCont].slice(0, 16);
+  const order = ['champions', 'cupWinners', 'continental2'];
+  const size = 16;
+  let cursor = 0;
+  const picked = {};
+  order.forEach((name) => {
+    const need = Math.max(0, size - domestic[name].length);
+    picked[name] = ext.slice(cursor, cursor + need).map(({ id, name: teamName }) => ({ id, name: teamName }));
+    cursor += need;
+  });
+  if (picked[key]) return [...domestic[key], ...picked[key]].slice(0, size);
   return [];
 }
 

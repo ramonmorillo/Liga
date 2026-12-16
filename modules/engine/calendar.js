@@ -1,5 +1,5 @@
 import { totalLeagueRounds } from './rules.js';
-import { continentalRoundFormat, euroRoundFormat, getTournamentSpec } from './tournamentSpecs.js';
+import { continentalRoundFormat, euroRoundFormat, europaRoundFormat, getTournamentSpec } from './tournamentSpecs.js';
 
 export function mapCompetitionLabel(event) {
   if (event.competitionId === 'league') return 'Liga';
@@ -93,7 +93,7 @@ export function buildSeasonCalendar(state) {
   if (state.season > 1) {
     attachRoundSet('international', 'continental2', 'Copa Continental', continentalRoundFormat);
     attachRoundSet('international', 'champions', 'UEFA Champions League', euroRoundFormat);
-    attachRoundSet('international', 'cupWinners', 'UEFA Europa League', euroRoundFormat);
+    attachRoundSet('international', 'cupWinners', 'UEFA Europa League', europaRoundFormat);
   }
 
   entries.sort((a, b) => a.anchor - b.anchor || a.order - b.order);

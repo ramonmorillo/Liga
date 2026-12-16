@@ -2,6 +2,7 @@ import { summaryCard } from './dashboardView.js';
 import { getTeamById } from '../core/state.js';
 import { matchCard, matchEventIcon, teamBadge } from './renderers.js';
 import { tag } from './viewHelpers.js';
+import { digestRow } from './digestView.js';
 
 export function matchdayView(state) {
   const day = Math.min(state.currentMatchday, state.maxMatchday);
@@ -12,8 +13,15 @@ export function matchdayView(state) {
   const round2 = leagueDay ? state.secondSchedule.find((entry) => entry.matchday === leagueDay) : null;
   const byId = Object.fromEntries([...state.firstDivision, ...state.secondDivision].map((team) => [team.id, team]));
 
+  // Copas y competiciones europeas de la última fecha jugada (también las que no juega tu club).
+  const lastDay = state.currentMatchday - 1;
+  const cupRecords = Object.values(state.matchArchive || {}).filter((r) => r.dateIndex === lastDay && r.competition !== 'league');
+  const cupCard = cupRecords.length
+    ? `<section class="card"><h2>Copas y Europa · fecha ${lastDay}</h2>${[...new Set(cupRecords.map((r) => `${r.competitionLabel || r.competition} · ${r.round || ''}`))].map((title) => `<h3 class="dg-title">${title}</h3><ul class="dg-list">${cupRecords.filter((r) => `${r.competitionLabel || r.competition} · ${r.round || ''}` === title).map((r) => digestRow(state, r)).join('')}</ul>`).join('')}</section>`
+    : '';
   return `<div class="grid">
     ${summaryCard(state.matchdaySummaries.at(-1))}
+    ${cupCard}
     <section class="card"><h2>Fecha ${day}</h2><p>${dayEvents.map((event) => tag(event.label || event.type)).join(' ') || 'Sin eventos'}</p></section>
     <section class="card"><h2>Primera División ${leagueDay ? `· Jornada ${leagueDay}` : ''}</h2>${(round1?.matches || []).map((match) => {
       const result = state.results.d1[leagueDay]?.[`${match.home}-${match.away}`];
