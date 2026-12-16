@@ -22,9 +22,10 @@ export const K = {
   XG_SHAPE: 2.5,
   FIN_EXP: 1.1,
   GK_EXP: 1.0,
-  PENALTY: 0.011,
-  YELLOW: 0.075,
-  DIRECT_RED: 0.0035,
+  PENALTY: 0.016,
+  YELLOW: 0.095,
+  DIRECT_RED: 0.0012,
+  SECOND_YELLOW: 0.15, // con amarilla, solo un 15 % de las faltas acaba en doble amarilla (el jugador se contiene)
   INJURY: 0.007,
   OWN_GOAL: 0.012,
   RED_PENALTY: 0.9,
@@ -188,10 +189,12 @@ function attackPhase(m, a, d, aIdx, minute) {
   if (foulU < K.YELLOW) {
     const culprit = pickWeighted(rand, d.players.filter((p) => p.position !== 'POR'), (p) => attr(p, 'agr') + (p.position === 'DEF' ? 4 : p.position === 'MED' ? 3 : 0));
     if (d.yellow.has(culprit.id)) {
-      addEvent(m, minute, 'red', 1 - aIdx, culprit, { reason: 'doble amarilla' });
-      d.off.add(culprit.id);
-      d.reds += 1;
-      leavePitch(m, 1 - aIdx, culprit, false);
+      if (redU < K.SECOND_YELLOW) {
+        addEvent(m, minute, 'red', 1 - aIdx, culprit, { reason: 'doble amarilla' });
+        d.off.add(culprit.id);
+        d.reds += 1;
+        leavePitch(m, 1 - aIdx, culprit, false);
+      }
     } else {
       d.yellow.add(culprit.id);
       addEvent(m, minute, 'yellow', 1 - aIdx, culprit);
