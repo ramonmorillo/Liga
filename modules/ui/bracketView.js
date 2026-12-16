@@ -5,10 +5,10 @@ import { crestSvg } from './renderers.js';
 const REAL = new Map(EUROPE_LEAGUES.flatMap((l) => l.clubs.map((club) => [club.name, club])));
 const GREY = ['#475569', '#94a3b8'];
 
-function crestFor(state, id, name) {
+export function crestFor(state, id, name, size = 20) {
   const team = id && getTeamById(state, id);
-  if (team) return crestSvg(team, 20);
-  return crestSvg({ name: name || '?', colors: REAL.get(name)?.colors || GREY }, 20);
+  if (team) return crestSvg(team, size);
+  return crestSvg({ name: name || '?', colors: REAL.get(name)?.colors || GREY }, size);
 }
 
 const split = (score) => (score || '').split('-').map((n) => n.trim());

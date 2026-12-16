@@ -4,6 +4,8 @@
 import { getTeamById } from '../core/state.js';
 import { eventText } from '../engine/narration.js';
 import { matchEventIcon, teamBadge } from './renderers.js';
+import { crestFor } from './bracketView.js';
+import { showDigest } from './digestView.js';
 import { escapeHtml } from './viewHelpers.js';
 
 const SHOWN = new Set(['goal', 'penalty', 'ownGoal', 'penaltyMiss', 'yellow', 'red', 'injury']);
@@ -32,12 +34,13 @@ function otherRow(state, r) {
   const mark = (type) => r.events.filter((e) => e.type === type).length;
   const icons = [['goal', '⚽'], ['penalty', '🎯']].map(([t, g]) => (mark(t) ? `<span title="${t}">${g}${mark(t) > 1 ? mark(t) : ''}</span>` : '')).join('')
     + (mark('red') ? `<span>🟥${mark('red')}</span>` : '');
-  return `<li>${teamBadge(getTeamById(state, r.homeTeamId))}<strong>${r.homeGoals} - ${r.awayGoals}</strong>${teamBadge(getTeamById(state, r.awayTeamId))}<span class="recap-icons">${icons}</span></li>`;
+  const side = (id, name) => (getTeamById(state, id) ? teamBadge(getTeamById(state, id)) : `<span class="team-chip">${crestFor(state, id, name, 24)}<span>${escapeHtml(name)}</span></span>`);
+  return `<li>${side(r.homeTeamId, r.homeName)}<strong>${r.homeGoals} - ${r.awayGoals}</strong>${side(r.awayTeamId, r.awayName)}<span class="recap-icons">${icons}</span></li>`;
 }
 
 export function showRecap(state, dateIndex) {
   const { mine, others } = recapData(state, dateIndex);
-  if (!mine) return;
+  if (!mine) { showDigest(state, dateIndex); return; }
   const home = getTeamById(state, mine.homeTeamId);
   const away = getTeamById(state, mine.awayTeamId);
   const events = (mine.events || []).filter((e) => SHOWN.has(e.type)).sort((a, b) => minuteOf(a) - minuteOf(b));

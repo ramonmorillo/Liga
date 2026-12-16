@@ -66,9 +66,11 @@ const server = http.createServer((req, res) => {
   const startSeason = await page.textContent('#season-label');
   let clicks = 0;
   let recaps = 0;
+  let digests = 0;
   // Resumen animado de la fecha: lo saltamos como lo haría un jugador con prisa y comprobamos que se construye.
   const dismissRecap = async () => {
     if (!(await page.$('.recap-overlay'))) return;
+    if (await page.$('.dg-card')) { digests += 1; if ((await page.$$eval('.dg-row', (n) => n.length)) < 1) errors.push('[resumen europeo] sin partidos'); await page.click('#recap-close'); return; }
     recaps += 1;
     if (await page.$('#recap-skip:not([hidden])')) await page.click('#recap-skip');
     if (!(await page.$$eval('.recap-score strong', (n) => n.length === 2))) errors.push('[resumen] marcador incompleto');
@@ -109,6 +111,6 @@ const server = http.createServer((req, res) => {
   await browser.close();
   server.close();
 
-  console.log(JSON.stringify({ views, clicks, recaps, alerts, startSeason, endSeason, errors: [...new Set(errors)] }, null, 2));
+  console.log(JSON.stringify({ views, clicks, recaps, digests, alerts, startSeason, endSeason, errors: [...new Set(errors)] }, null, 2));
   process.exit(errors.length ? 1 : 0);
 })().catch((e) => { console.error(e); server.close(); process.exit(2); });
