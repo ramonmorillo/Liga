@@ -93,7 +93,7 @@ test('clubes europeos reales: 6 ligas, nombres únicos, valores en rango y nombr
   const names = EUROPE_LEAGUES.flatMap((l) => l.clubs.map((c) => c.name));
   assert.equal(new Set(names).size, names.length);
   for (const league of EUROPE_LEAGUES) {
-    assert.ok(league.clubs.length >= 5 && league.clubs.length <= 8, league.key);
+    assert.ok(league.clubs.length >= 5 && league.clubs.length <= (league.full ? 20 : 8), league.key);
     for (const club of league.clubs) {
       assert.ok(club.strength >= 55 && club.strength <= 86 && club.prestige >= 40 && club.prestige <= 85, club.name);
       assert.equal(club.colors.length, 2);
