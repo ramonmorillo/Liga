@@ -79,8 +79,10 @@ function inboxCard(state) {
 
 export function dashboardView(state) {
   const user = getTeamById(state, state.userTeamId);
+  // Con una selección al mando solo tiene sentido la plantilla y la bandeja (la liga y la directiva son del club).
+  const national = Boolean(user?.isNational);
   return `<div class="dash">${heroCard(state, user)}
-    <div class="dash-grid">${tableCard(state, user)}${boardCard(state)}${resultsCard(state)}${squadCard(user)}${inboxCard(state)}</div></div>`;
+    <div class="dash-grid">${national ? '' : `${tableCard(state, user)}${boardCard(state)}${resultsCard(state)}`}${squadCard(user)}${inboxCard(state)}</div></div>`;
 }
 
 export function summaryCard(summary) {

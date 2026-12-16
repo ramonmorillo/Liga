@@ -511,3 +511,7 @@ button.cal-fx{cursor:pointer}
 .nt-group th:nth-child(n+3),.nt-group td:nth-child(n+3){width:2.5rem;text-align:center}
 .nt-group td:nth-child(2) .nt-team{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .nt-group table{min-width:0;width:100%}
+
+.nt-pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:.5rem;margin:.8rem 0}
+.nt-pick-btn{display:flex;align-items:center;gap:.6rem;text-align:left;padding:.5rem .7rem}
+.nt-pick-btn small{display:block;opacity:.7}

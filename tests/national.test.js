@@ -60,3 +60,29 @@ test('en el juego: tras la temporada 2 hay Eurocopa, tras la 4 Mundial; el calen
   assert.equal(s.national.interlude.kind, 'worldcup');
   assert.ok(JSON.stringify(s).length < 3_000_000);
 });
+
+test('dirigir una selección en el Mundial: pasa a ser tu equipo, juega con el motor completo y al acabar vuelves a tu club', async () => {
+  const { manageNation, canManageNation } = await import('../modules/engine/nationalManage.js');
+  const { getTeamById } = await import('../modules/core/state.js');
+  const s = createNewGame(34);
+  bindRng(s);
+  const club = s.userTeamId;
+  startNationalTournament(s, 'worldcup');
+  assert.ok(canManageNation(s));
+  const code = s.national.interlude.groups[0].codes[0];
+  assert.equal(manageNation(s, code).ok, true);
+  assert.equal(canManageNation(s), false);
+  const team = getTeamById(s, s.userTeamId);
+  assert.equal(team.nationCode, code);
+  assert.ok(team.squad.length >= 18 && team.squad.every((p) => p.nationality));
+  const inboxBefore = s.inbox.length;
+  while (s.national.interlude) {
+    assert.equal(s.userTeamId, team.id);
+    playNationalDay(s);
+  }
+  assert.equal(s.userTeamId, club);
+  assert.ok(!s.secondDivision.some((t) => t.id === team.id), 'la selección sale de la lista de equipos');
+  assert.ok(s.inbox.length > inboxBefore + 2, 'avisos de cada partido');
+  assert.ok(s.national.history[0].managed.result);
+  assert.ok(!s._externalTournamentTeams || !Object.keys(s._externalTournamentTeams).some((k) => k.startsWith('ext:nat-')));
+});

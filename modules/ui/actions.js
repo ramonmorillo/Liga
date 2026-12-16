@@ -14,6 +14,7 @@ import { bindLiveActions } from './liveActions.js';
 import { showRecap } from './recapView.js';
 import { recentResults } from './dashboardData.js';
 import { views } from './nav.js';
+import { declineManaging, manageNation } from '../engine/nationalManage.js';
 
 /** Simula una fecha, o varias si `maxDates` > 1: se detiene al acabar la temporada o cuando llega un mensaje nuevo a la bandeja. */
 function runSimulation(app, repaint, maxDates = 1) {
@@ -45,6 +46,14 @@ export function bindViewActions({ app, root, repaint }) {
     getTeamById(app.state, select.dataset.team).tactics[select.dataset.key] = select.value;
     repaint();
   }));
+  root.querySelectorAll('[data-action="nat-manage"]').forEach((button) => button.addEventListener('click', () => {
+    const result = manageNation(app.state, button.dataset.code);
+    toast(result.message, result.ok);
+    app.view = result.ok ? views.dashboard : views.national;
+    repaint();
+  }));
+  root.querySelector('[data-action="nat-decline"]')?.addEventListener('click', () => { declineManaging(app.state); repaint(); });
+  root.querySelector('[data-action="nat-pick"]')?.addEventListener('click', () => { app.view = views.national; repaint(); });
   root.querySelector('[data-action="simulate"]')?.addEventListener('click', () => runSimulation(app, repaint));
   root.querySelector('[data-action="simulate-many"]')?.addEventListener('click', () => runSimulation(app, repaint, 5));
   root.querySelector('[data-action="mark-read"]')?.addEventListener('click', () => {

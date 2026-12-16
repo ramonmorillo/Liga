@@ -4,7 +4,7 @@ import { randInt } from '../core/rng.js';
 
 const REAL_CLUBS = new Map([...EUROPE_LEAGUES, spainAsEuropeLeague()].flatMap((league) => league.clubs.map((club) => [club.name, club])));
 
-function buildExternalPlayers(teamId) {
+function buildExternalPlayers(teamId, base = null) {
   const shape = [
     ['POR', 2],
     ['DEF', 6],
@@ -19,7 +19,7 @@ function buildExternalPlayers(teamId) {
         name: position === 'POR' ? 'Portero' : position === 'DEF' ? 'Defensa' : position === 'MED' ? 'Medio' : 'Delantero',
         surname: `#${i + 1}`,
         position,
-        overall: 68 + randInt(0, 11),
+        overall: base === null ? 68 + randInt(0, 11) : base + randInt(0, 8),
         form: 70 + randInt(0, 17),
         energy: 72 + randInt(0, 15),
         morale: 70 + randInt(0, 15),
@@ -34,7 +34,7 @@ export function getExternalTournamentTeam(state, ref) {
   if (state._externalTournamentTeams[ref.id]) return state._externalTournamentTeams[ref.id];
 
   const teamId = ref.id;
-  const squad = buildExternalPlayers(teamId);
+  const squad = buildExternalPlayers(teamId, ref.base ?? null);
   const starters = [];
   const fill = (position, amount) => {
     starters.push(...squad.filter((player) => player.position === position).slice(0, amount).map((player) => player.id));
@@ -45,7 +45,7 @@ export function getExternalTournamentTeam(state, ref) {
   fill('DEL', 3);
 
   const real = REAL_CLUBS.get(ref.name);
-  const strength = 72 + randInt(0, 7);
+  const strength = ref.strength ?? 72 + randInt(0, 7);
   const prestige = 64 + randInt(0, 13);
   const team = {
     id: teamId,
