@@ -25,14 +25,15 @@ export function registerFinancialEvent(state, team, payload) {
   state.history.financialEvents = state.history.financialEvents.slice(0, 300);
 }
 
+// Premios a escala del presupuesto de un club de Primera (≈ 55-150 M€): un título de Liga vale ~½ presupuesto medio.
 const PRIZE_AMOUNTS = {
-  league: 100000000,
-  cup: 50000000,
-  supercup: 15000000,
-  internationalSupercup: 25000000,
-  champions: 500000000,
-  internationalSecondary: 200000000,
-  promotion: 25000000,
+  league: 60000000,
+  cup: 20000000,
+  supercup: 5000000,
+  internationalSupercup: 10000000,
+  champions: 100000000,
+  internationalSecondary: 40000000,
+  promotion: 12000000,
 };
 
 function grantPrizeOnce(state, team, amount, typeKey, text, meta = {}) {

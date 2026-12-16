@@ -7,6 +7,7 @@ import { ensureSpecificPosition } from '../engine/positions.js';
 import { getTeamOffers } from '../engine/offers.js';
 import { getReport, publicTier } from '../engine/scouting.js';
 import { isPlayerMarketEligible, isTransferWindowOpen } from '../engine/transfers.js';
+import { ticketPrice } from '../engine/gate.js';
 import { youthCard } from './youthView.js';
 import { playerCardView } from './playerCard.js';
 import { trainingPanel } from './trainingView.js';
@@ -136,6 +137,10 @@ export function teamDetailView(state) {
   const economyTab = `<section class="card">
       <h3>Economía reciente</h3>
       <p><strong>Presupuesto actual:</strong> ${money(team.budget)}</p>
+      <div class="gate-box"><span>🎟️ Taquilla de la temporada <b>${money(team.finances?.gate || 0)}</b></span>
+        <span>Asistencia media <b>${team.stadium.seasonHomeMatches ? Math.round(team.stadium.seasonAttendanceTotal / team.stadium.seasonHomeMatches).toLocaleString('es-ES') : '—'}</b> de ${team.stadium.capacity.toLocaleString('es-ES')}</span>
+        <span>Entrada media <b>€${ticketPrice(team)}</b></span></div>
+      <p class="small">Cada partido en casa ingresa asistencia × precio × importancia: la Liga vale ×1; la Copa y las competiciones europeas suben con la ronda (hasta ×3 en una final de Champions) y los partidos grandes de liga un 15 % más.</p>
       <div class="table-wrap"><table><thead><tr><th>Concepto</th><th>Importe</th><th>Temp.</th></tr></thead><tbody>
       ${financeRows.map((row) => `<tr><td>${row.text}</td><td>${money(row.amount)}</td><td>${row.season}</td></tr>`).join('') || '<tr><td colspan="3">Sin movimientos recientes.</td></tr>'}
       </tbody></table></div>

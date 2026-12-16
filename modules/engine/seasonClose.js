@@ -8,7 +8,7 @@ import { priorityByType } from './calendar.js';
 import { simulateDateByEvent } from './dateRunner.js';
 import { simulateExternalEuropeSeason } from './europe.js';
 import { computeEuropeSlots } from './europeSlots.js';
-import { assignSeasonPrizeMoney } from './finance.js';
+import { assignSeasonPrizeMoney, registerFinancialEvent } from './finance.js';
 import { archivePlayers, pushSeasonHistory, registerClubSeasonSnapshot, registerTeamTitle } from './history.js';
 import { getLeagueTopScorerTable } from './league.js';
 import { autoPickLineup } from './lineups.js';
@@ -257,6 +257,8 @@ export function finalizeSeason(state) {
   state.firstDivision = [...stayFirst, ...promoted].map((team) => ({ ...team, division: 1 }));
   state.secondDivision = [...relegated, ...staySecond].map((team) => ({ ...team, division: 2 }));
 
+  const userClub = getTeamById(state, state.userTeamId);
+  if (userClub?.finances?.gate) registerFinancialEvent(state, userClub, { type: 'gate', amount: userClub.finances.gate, text: `Taquilla de la temporada ${state.season} (ya cobrada partido a partido)` });
   ageAndEvolveSquads(state);
   allTeams(state).forEach((team) => {
     resetSeasonStats(team);

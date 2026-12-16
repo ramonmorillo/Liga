@@ -19,11 +19,15 @@ function contractFactor(yearsLeft) {
   return 1;
 }
 
+/** Presupuesto inicial según el nivel del club (fuerza 1-100): ~6 M€ en lo más bajo de Segunda, ~55 M€ en la cola de Primera, ~150 M€ en la cima. */
+export const levelBudget = (strength) => Math.round(6e6 * Math.exp(0.115 * (strength - 52)));
+
 /** Valor de mercado en euros. `yearsLeft` = temporadas de contrato que le quedan. */
 export function marketValue(player, yearsLeft = 2) {
   const youthWeight = player.age <= 23 ? (24 - player.age) / 7 : 0;
   const effective = player.overall + Math.max(0, (player.potential ?? player.overall) - player.overall) * 0.35 * youthWeight;
-  const base = effective * effective * 13500;
+  // Curva exponencial por nivel (media 1-20 → 1-100 del juego): ~0,2 M€ con 45, ~4 M€ con 65, ~20 M€ con 75, ~90 M€ con 85.
+  const base = 200000 * Math.exp(0.1528 * (effective - 45));
   const value = base * ageFactor(player.age) * contractFactor(yearsLeft) * (POSITION_FACTOR[player.position] ?? 1);
   return Math.max(150000, Math.round(value));
 }

@@ -57,7 +57,7 @@ export function matchDetailView(state) {
     <h2 class="match-title">${sideName(state, match, 'home')} <span class="vs">vs</span> ${sideName(state, match, 'away')}</h2>
     <p class="small">${match.competitionLabel}${match.round ? ` · ${match.round}` : ''} · Semana ${match.week}</p>
     <div class="hero-score">${match.homeGoals} - ${match.awayGoals}</div>
-    <p class="small">Jugador del partido: <strong>${match.mvp}</strong> · Asistencia ${match.attendance?.attendance?.toLocaleString('es-ES') || '—'} (${match.attendance?.occupancy || '—'}%)</p>
+    <p class="small">Jugador del partido: <strong>${match.mvp}</strong> · Asistencia ${match.attendance?.attendance?.toLocaleString('es-ES') || '—'} (${match.attendance?.occupancy || '—'}%)${match.attendance?.gate ? ` · Taquilla <strong>€${match.attendance.gate.toLocaleString('es-ES')}</strong>${match.attendance.importance > 1 ? ` (importancia ×${match.attendance.importance})` : ''}` : ''}</p>
     <div class="grid two">
       <div><h4>${match.homeName}</h4><ul class="timeline">${match.events.filter((e) => e.side === 'home').map(eventLabel).join('') || '<li>Sin incidencias</li>'}</ul></div>
       <div><h4>${match.awayName}</h4><ul class="timeline">${match.events.filter((e) => e.side === 'away').map(eventLabel).join('') || '<li>Sin incidencias</li>'}</ul></div>

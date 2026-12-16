@@ -490,3 +490,4 @@ button.cal-fx{cursor:pointer}
 .dg-main{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
 .dg-team{display:flex;align-items:center;gap:6px;min-width:0}.dg-team.away{justify-content:flex-end;text-align:right}
 .dg-goals{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:.7rem;opacity:.65;margin-top:3px}.dg-goals span:last-child{text-align:right}
+.gate-box{display:flex;flex-wrap:wrap;gap:8px 18px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.07);margin:8px 0}.gate-box b{color:#fbbf24}

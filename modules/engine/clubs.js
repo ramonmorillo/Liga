@@ -1,3 +1,4 @@
+import { levelBudget } from './valuation.js';
 import { pick, randInt } from '../core/rng.js';
 import { createCoachProfile } from './coaches.js';
 import { autoPickLineup, ensureLineupSlots } from './lineups.js';
@@ -17,12 +18,15 @@ function splitClubName(name) {
   return name.replace(/^(Real|Club Deportivo|Atlético|Sporting|Deportivo|Unión|CF|FC|CD|Inter|Racing)\s+/i, '').trim();
 }
 
+// Aforo según el prestigio del club (con algo de variación): Primera 30-80 mil, Segunda 9-25 mil.
+const stadiumCapacity = (prestige, division) => Math.max(6000, Math.round((division === 1 ? 22000 + (prestige - 58) * 2600 : 8000 + (prestige - 40) * 750) + randInt(-2500, 2500)));
+
 function createIdentity(raw, division) {
   const root = splitClubName(raw.name);
   return {
     stadium: {
       name: `${root} ${pick(stadiumSuffix)}`,
-      capacity: randInt(division === 1 ? 28000 : 14000, division === 1 ? 76000 : 36000),
+      capacity: stadiumCapacity(raw.prestige, division),
       seasonAttendanceTotal: 0,
       seasonHomeMatches: 0,
       lastAttendance: null,
@@ -63,7 +67,7 @@ export function setupTeam(raw, idx, division) {
     profile: raw.profile || 'modesto',
     prestige: raw.prestige,
     strength: raw.strength,
-    budget: raw.budget * 1000000,
+    budget: levelBudget(raw.strength),
     finances: { transferIn: 0, transferOut: 0, prizes: 0 },
     financialHistory: [],
     marketHistory: [],
