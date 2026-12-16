@@ -1,3 +1,4 @@
+import { countryOf } from '../../data/countries.js';
 import { money } from './renderers.js';
 
 export function historyView(state) {
@@ -12,8 +13,8 @@ export function historyView(state) {
     <div class="filters">
       <label>Temporada <select data-action="history-season">${finals.map((item) => `<option value="${item.season}" ${Number(selectedSeason) === item.season ? 'selected' : ''}>${item.season} (${item.year})</option>`).join('')}</select></label>
       <div class="tabs">
-        <button class="btn ${selectedDivision === 'd1' ? 'primary' : ''}" data-action="history-division" data-division="d1">Primera</button>
-        <button class="btn ${selectedDivision === 'd2' ? 'primary' : ''}" data-action="history-division" data-division="d2">Segunda</button>
+        <button class="btn ${selectedDivision === 'd1' ? 'primary' : ''}" data-action="history-division" data-division="d1">${countryOf(state).firstShort}</button>
+        ${state.secondDivision.length ? `<button class="btn ${selectedDivision === 'd2' ? 'primary' : ''}" data-action="history-division" data-division="d2">Segunda</button>` : ''}
       </div>
     </div>
     <div class="table-wrap"><table><thead><tr><th>Pos</th><th>Equipo</th><th>Pts</th><th>GF</th><th>GC</th><th>DG</th><th>V</th><th>E</th><th>D</th></tr></thead><tbody>
@@ -56,7 +57,7 @@ export function leagueScorersBlock(state, division = 1) {
       || b.player.overall - a.player.overall)
     .slice(0, 10);
   return `<section class="card">
-    <h3>Trofeo máximo goleador (${division === 1 ? 'Primera' : 'Segunda'})</h3>
+    <h3>Trofeo máximo goleador (${division === 1 ? countryOf(state).firstShort : 'Segunda'})</h3>
     <div class="table-wrap"><table><thead><tr><th>#</th><th>Jugador</th><th>Equipo</th><th>Goles</th><th>PJ</th><th>Prom.</th></tr></thead><tbody>
       ${rows.map(({ player, team }, index) => `<tr><td>${index + 1}</td><td>${player.name} ${player.surname}</td><td>${team.name}</td><td>${player.leagueGoals || 0}</td><td>${player.leagueMatches || 0}</td><td>${player.leagueMatches ? (player.leagueGoals / player.leagueMatches).toFixed(2) : '0.00'}</td></tr>`).join('') || '<tr><td colspan="6">Sin goleadores todavía.</td></tr>'}
     </tbody></table></div>

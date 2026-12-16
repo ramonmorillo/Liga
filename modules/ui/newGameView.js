@@ -1,11 +1,16 @@
 import { CLUBS_DRAFT_SEASON, realFirstDivision, realSecondDivision } from '../../data/clubs.js';
 import { firstDivisionTeams } from '../../data/teams.js';
 import { secondDivisionTeams } from '../../data/secondDivision.js';
+import { COUNTRIES, rawClubsFor } from '../../data/countries.js';
 import { crestSvg } from './renderers.js';
 import { themeColors } from './theme.js';
 import { escapeHtml } from './viewHelpers.js';
 
-export function clubSets() {
+export function clubSets(country = 'es') {
+  if (country !== 'es') {
+    const pack = rawClubsFor(country);
+    return { real: { label: `${COUNTRIES[country].firstName} (borrador ${CLUBS_DRAFT_SEASON})`, d1: pack.d1, d2: [], reviewed: false } };
+  }
   return {
     real: { label: `Clubes reales (borrador ${CLUBS_DRAFT_SEASON})`, d1: realFirstDivision, d2: realSecondDivision, reviewed: false },
     fictional: { label: 'Clubes ficticios', d1: firstDivisionTeams, d2: secondDivisionTeams, reviewed: true },
@@ -13,7 +18,7 @@ export function clubSets() {
 }
 
 export function defaultSetup() {
-  return { set: 'real', division: 1, clubId: null, manager: '', seed: '' };
+  return { country: 'es', set: 'real', division: 1, clubId: null, manager: '', seed: '' };
 }
 
 /** Dificultad orientativa según la fuerza del club dentro de su división (1 = más fácil). */
@@ -57,8 +62,9 @@ export function managerView(setup) {
 
 /** Pantalla «Selecciona tu club». */
 export function selectClubView(setup, canCancel = false) {
-  const sets = clubSets();
-  const current = sets[setup.set];
+  const country = setup.country || 'es';
+  const sets = clubSets(country);
+  const current = sets[setup.set] || sets.real;
   const list = setup.division === 1 ? current.d1 : current.d2;
   const chosen = setup.clubId ? list[Number(setup.clubId.split('-')[1]) - 1] : null;
   const cards = list.map((club, idx) => clubCard(club, `d${setup.division}-${idx + 1}`, list, `d${setup.division}-${idx + 1}` === setup.clubId)).join('');
@@ -68,11 +74,12 @@ export function selectClubView(setup, canCancel = false) {
       <div><h1>Selecciona tu club</h1><p class="small">Elige el equipo que vas a dirigir. Prestigio, dinero y plantilla son <strong>estimaciones</strong> del juego, no datos oficiales.</p></div>
     </header>
     <div class="select-tools">
+      <div class="segmented" role="tablist">${Object.values(COUNTRIES).map((c) => `<button class="seg ${c.key === country ? 'active' : ''}" data-country="${c.key}">${c.name}</button>`).join('')}</div>
       <div class="segmented" role="tablist">
-        <button class="seg ${setup.division === 1 ? 'active' : ''}" data-division="1">Primera (${current.d1.length})</button>
-        <button class="seg ${setup.division === 2 ? 'active' : ''}" data-division="2">Segunda (${current.d2.length})</button>
+        <button class="seg ${setup.division === 1 ? 'active' : ''}" data-division="1">${COUNTRIES[country].firstShort} (${current.d1.length})</button>
+        ${current.d2.length ? `<button class="seg ${setup.division === 2 ? 'active' : ''}" data-division="2">Segunda (${current.d2.length})</button>` : ''}
       </div>
-      <label class="small">Clubes <select id="ng-set">${Object.entries(sets).map(([key, item]) => `<option value="${key}" ${key === setup.set ? 'selected' : ''}>${item.label}</option>`).join('')}</select></label>
+      ${country === 'es' ? `<label class="small">Clubes <select id="ng-set">${Object.entries(sets).map(([key, item]) => `<option value="${key}" ${key === setup.set ? 'selected' : ''}>${item.label}</option>`).join('')}</select></label>` : '<input type="hidden" id="ng-set" value="real" />'}
     </div>
     ${current.reviewed ? '' : '<p class="review-note">⚠ LISTA PENDIENTE DE REVISIÓN: la composición de las ligas está escrita de memoria y puede no estar al día.</p>'}
     <div class="club-grid">${cards}</div>
@@ -98,7 +105,7 @@ export function titleView(save) {
         <button class="btn ${save ? '' : 'cta'} big" data-action="title-new">${save ? '🆕 Nueva partida' : '▶ Empezar'}</button>
         <button class="btn big" data-action="title-help">❓ Cómo se juega</button>
       </div>
-      <p class="small title-foot">Juego no oficial · sin escudos ni jugadores reales</p>
+      <p class="small title-foot">Juego no oficial · sin jugadores reales</p>
     </div>
   </div>`;
 }

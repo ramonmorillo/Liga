@@ -1,3 +1,4 @@
+import { countryOf } from '../../data/countries.js';
 import { getCompetitionTrophy, resolveCompetitionKey } from '../../data/trophies.js';
 import { contractSeasonsLeft, getTeamById } from '../core/state.js';
 import { TACTIC_LABELS, TACTIC_OPTIONS, ensureTactics } from '../engine/tactics.js';
@@ -45,7 +46,7 @@ function clubHistoryBlock(state, team) {
         <p class="small">${entry.count} título${entry.count > 1 ? 's' : ''} · Temporadas ${entry.seasons.join(', ')}</p>
       </div>
     </article>`).join('')}</div>` : '<p class="small">Sin títulos oficiales todavía.</p>'}
-    <p><strong>Mejor/Peor posición:</strong> ${best} / ${worst} · <strong>Temporadas:</strong> Primera ${div1} · Segunda ${div2}</p>
+    <p><strong>Mejor/Peor posición:</strong> ${best} / ${worst} · <strong>Temporadas:</strong> ${countryOf(state).firstShort} ${div1}${state.secondDivision.length ? ` · Segunda ${div2}` : ''}</p>
     <div class="table-wrap"><table><thead><tr><th>Temp</th><th>Div</th><th>Pos</th><th>Pts</th></tr></thead><tbody>
     ${entries.map((e) => `<tr><td>${e.season}</td><td>${e.division}</td><td>${e.position}</td><td>${e.points}</td></tr>`).join('') || '<tr><td colspan="4">Sin histórico aún</td></tr>'}
     </tbody></table></div>
@@ -62,7 +63,7 @@ export function teamsView(state) {
   ${teams.map((team) => `<tr><td>${teamBadge(team)}</td><td>${team.division}</td><td>${team.coach?.name || '<span class="danger">Vacante</span>'}</td><td>${team.fanMood}</td><td>${team.stadium.name}</td><td>${money(team.budget)}</td><td><button class="btn" data-team="${team.id}" data-action="team-detail">Ver</button></td></tr>`).join('')}
   </tbody></table></div></section>`;
 
-  return `<div class="grid">${block('Primera División', state.firstDivision)}${block('Segunda División', state.secondDivision)}</div>`;
+  return `<div class="grid">${block(countryOf(state).firstName, state.firstDivision)}${state.secondDivision.length ? block('Segunda División', state.secondDivision) : ''}</div>`;
 }
 
 export function teamDetailView(state) {

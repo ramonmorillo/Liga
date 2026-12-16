@@ -1,8 +1,9 @@
 import { getTeamById } from '../core/state.js';
 import { EUROPE_LEAGUES } from '../../data/europeClubs.js';
+import { spainAsEuropeLeague } from '../../data/countries.js';
 import { crestSvg } from './renderers.js';
 
-const REAL = new Map(EUROPE_LEAGUES.flatMap((l) => l.clubs.map((club) => [club.name, club])));
+const REAL = new Map([...EUROPE_LEAGUES, spainAsEuropeLeague()].flatMap((l) => l.clubs.map((club) => [club.name, club])));
 const GREY = ['#475569', '#94a3b8'];
 
 export function crestFor(state, id, name, size = 20) {

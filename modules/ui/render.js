@@ -1,3 +1,4 @@
+import { countryOf } from '../../data/countries.js';
 import { cupNationalView, honoursView, internationalCompetitionsView } from './competitionViews.js';
 import { liveView } from './liveView.js';
 import { inboxView } from './inboxView.js';
@@ -20,7 +21,7 @@ export function render(root, app) {
     [views.calendar]: () => calendarView(app.state),
     [views.matchday]: () => matchdayView(app.state),
     [views.matchDetail]: () => matchDetailView(app.state),
-    [views.standings1]: () => `<div class="grid"><section class="card"><h2>Primera División</h2>${standingsTable(app.state.firstStandings, teamsById())}</section>${leagueScorersBlock(app.state, 1)}</div>`,
+    [views.standings1]: () => `<div class="grid"><section class="card"><h2>${countryOf(app.state).firstName}</h2>${standingsTable(app.state.firstStandings, teamsById())}</section>${leagueScorersBlock(app.state, 1)}</div>`,
     [views.standings2]: () => `<div class="grid"><section class="card"><h2>Segunda División</h2>${standingsTable(app.state.secondStandings, teamsById())}</section>${leagueScorersBlock(app.state, 2)}</div>`,
     [views.teams]: () => teamsView(app.state),
     [views.market]: () => marketView(app.state),

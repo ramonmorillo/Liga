@@ -1,3 +1,5 @@
+import { countryOf } from '../../data/countries.js';
+
 export const views = {
   dashboard: 'dashboard',
   calendar: 'calendar',
@@ -54,7 +56,10 @@ export function renderNav(nav, app, onNavigate, unread = 0) {
 /** Pestañas secundarias (HTML) de la sección activa; cadena vacía si la sección no tiene. */
 export function subTabs(app) {
   const key = sectionOf(app);
-  const tabs = SUBTABS[key];
+  const country = countryOf(app.state);
+  const hasSecond = app.state.secondDivision.length > 0;
+  const tabs = SUBTABS[key]?.filter(([view]) => hasSecond || view !== views.standings2)
+    .map(([view, label]) => [view, view === views.standings1 ? country.firstShort : label]);
   if (!tabs) return '';
   return `<div class="subtabs">${tabs.map(([view, label]) => `<button class="subtab ${view === app.view ? 'active' : ''}" data-go="${view}">${label}</button>`).join('')}</div>`;
 }

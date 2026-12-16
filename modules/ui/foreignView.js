@@ -1,7 +1,8 @@
 import { EUROPE_LEAGUES } from '../../data/europeClubs.js';
+import { spainAsEuropeLeague } from '../../data/countries.js';
 import { crestFor } from './bracketView.js';
 
-const FULL = EUROPE_LEAGUES.filter((l) => l.full);
+const ALL = [...EUROPE_LEAGUES, spainAsEuropeLeague()].filter((l) => l.full);
 
 function tableHtml(state, league) {
   const rows = league.table.map((r, i) => `<tr><td>${r.position || i + 1}</td><td><span class="fl-team">${crestFor(state, null, r.teamName, 18)}<span>${r.teamName}</span></span></td><td>${r.played}</td><td><b>${r.points}</b></td><td>${r.wins}</td><td>${r.draws}</td><td>${r.losses}</td><td>${r.gf}</td><td>${r.ga}</td><td>${r.gd}</td></tr>`).join('');
@@ -21,6 +22,7 @@ function roundHtml(state, league, round) {
 /** Pantalla «Ligas»: las primeras divisiones extranjeras (nivel ligero, sin jugadores). */
 export function foreignLeaguesView(state) {
   const foreign = state.foreign?.leagues;
+  const FULL = ALL.filter((l) => !foreign || foreign[l.key]);
   const key = FULL.some((l) => l.key === state.ui.foreignLeague) ? state.ui.foreignLeague : FULL[0].key;
   const meta = FULL.find((l) => l.key === key);
   const league = foreign?.[key];
