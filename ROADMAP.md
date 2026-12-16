@@ -287,3 +287,22 @@ Petición del autor: pantallas más atractivas, botón de inicio, «Selecciona t
 - [x] **Taquilla** (`engine/gate.js`): cada partido en casa ingresa `asistencia × precio × importancia` (precio ≈ 25-35 € en Primera y 8-16 € en Segunda; importancia: Liga ×1, partido grande ×1,15, Copa ×1,15, Supercopa ×1,4, Europa League ×1,5, Champions ×1,9, multiplicado por la ronda: octavos ×1 … final ×1,8). Los clubes extranjeros simulados no tienen economía. Se ve en Mi club › Economía y en el detalle del partido.
 - Reajustes por coherencia: aforo según prestigio (Primera 30-80 mil, Segunda 9-25 mil; antes aleatorio), afluencia base 0,62 → 0,50 (todos los estadios estaban al 100 %), patrocinio ≈ 16 % del nivel económico del club y premios (Liga 60 M€, Copa 20 M€, Champions 100 M€, Europa League/Conference 40 M€, ascenso 12 M€; antes 100/50/500/200/25).
 - **Riesgo conocido (ROADMAP Q10):** sigue sin haber gastos (salarios), así que el dinero solo crece: taquilla ≈ 20-40 % del presupuesto inicial al año. Recomendación: cobrar los salarios semanalmente (hoy ≈ 7 % del valor al año, que en Segunda es muy poco frente a la taquilla) y revisar el 7 %.
+
+## Plan: ligas de Inglaterra, Italia, Alemania y Francia (solo 1.ª división) — PROPUESTA, sin código todavía (16-12-2026)
+
+**Datos medidos (no estimados):** el motor completo cuesta ≈19.000 caracteres de partida por club (jugador ≈677). 42 clubes = 0,89 M al empezar y 1,99 M tras 5 temporadas; el tope de la prueba es 3 M tras 10 temporadas. Añadir 76 clubes completos sumaría ≈1,44 M al inicio → **no cabe**. Una liga de un solo grupo (18 clubes, `promotions:0`, `cupDivisions:['d1']`) simula una temporada entera sin errores (40 fechas, 0,57 M). El código asume dos divisiones en ~34 archivos (140 referencias).
+
+**Decisión de diseño recomendada: dos niveles de detalle.**
+- **Nivel completo** = el país del jugador (plantillas, fichajes, tácticas…). Hoy España.
+- **Nivel ligero** = las demás ligas: tabla real de clubes, fuerza por equipo, sin jugadores individuales. Coste estimado ≈1 k caracteres por club.
+
+**Fases (cada una: tests verdes, ui-smoke, commit en español):**
+1. *Datos* (`data/leagues.js`): clubes 2026-27 (EN 20, IT 20, DE 18, FR 18) con nombre, corto, colores, fuerza, prestigio. Escritos de memoria → marcados «borrador pendiente de revisión». Escudos genéricos salvo autorización.
+2. *Motor ligero* (`modules/engine/foreignLeagues.js`): calendario ida/vuelta con `scheduler.js`, partidos con el generador de goles de `europe.js`, jugados fecha a fecha con el calendario del jugador. Todo el azar por `rng.js`. Cambia el consumo de azar → actualizar `GOLDEN_CHAMPION_S1`.
+3. *Pantalla «Ligas»* (nav): selector de país, clasificación y resultados de la fecha.
+4. *Europa por posición real*: las plazas europeas salen de la tabla real de cada liga (hoy son 6 ligas ficticias de 5-8 clubes). Sustituye `europe.js`/`externalTeams.js`; los 40 clubes externos actuales pasan a ser los reales.
+5. *(Opcional, la más cara)* Elegir país jugable: mapear el país elegido a `firstDivision` con `promotions:0` y sin Segunda. Evita refactorizar los 34 archivos, pero la Copa y Europa deben revisarse.
+
+**Incertidumbres:** composición exacta 2026-27 y fuerzas (mías, ajustables); los escudos requieren autorización y, si se quieren de webs oficiales, ampliar el acceso de red del entorno; el reparto de plazas europeas real (UEFA) es una aproximación.
+
+**Preguntas para el jugador:** (a) ¿Primero solo verlas (fases 1-4) y después, si se quiere, jugarlas (fase 5)? Recomendado. (b) ¿Autorizas escudos de alguna fuente? Si no, genéricos.
