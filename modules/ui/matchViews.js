@@ -1,3 +1,4 @@
+import { countryOf } from '../../data/countries.js';
 import { summaryCard } from './dashboardView.js';
 import { getTeamById } from '../core/state.js';
 import { matchCard, matchEventIcon, teamBadge } from './renderers.js';
@@ -23,14 +24,14 @@ export function matchdayView(state) {
     ${summaryCard(state.matchdaySummaries.at(-1))}
     ${cupCard}
     <section class="card"><h2>Fecha ${day}</h2><p>${dayEvents.map((event) => tag(event.label || event.type)).join(' ') || 'Sin eventos'}</p></section>
-    <section class="card"><h2>Primera División ${leagueDay ? `· Jornada ${leagueDay}` : ''}</h2>${(round1?.matches || []).map((match) => {
+    <section class="card"><h2>${countryOf(state).firstName} ${leagueDay ? `· Jornada ${leagueDay}` : ''}</h2>${(round1?.matches || []).map((match) => {
       const result = state.results.d1[leagueDay]?.[`${match.home}-${match.away}`];
       return matchCard(byId[match.home], byId[match.away], result, result?.matchId || '');
     }).join('') || '<p class="small">No hay jornada de liga en esta fecha.</p>'}</section>
-    <section class="card"><h2>Segunda División ${leagueDay ? `· Jornada ${leagueDay}` : ''}</h2>${(round2?.matches || []).map((match) => {
+    ${state.secondDivision.length ? `<section class="card"><h2>Segunda División ${leagueDay ? `· Jornada ${leagueDay}` : ''}</h2>${(round2?.matches || []).map((match) => {
       const result = state.results.d2[leagueDay]?.[`${match.home}-${match.away}`];
       return matchCard(byId[match.home], byId[match.away], result, result?.matchId || '');
-    }).join('') || '<p class="small">No hay jornada de liga en esta fecha.</p>'}</section>
+    }).join('') || '<p class="small">No hay jornada de liga en esta fecha.</p>'}</section>` : ''}
   </div>`;
 }
 

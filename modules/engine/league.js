@@ -1,3 +1,4 @@
+import { countryOf } from '../../data/countries.js';
 import { settleGate } from './gate.js';
 import { sortStandings } from '../core/state.js';
 import { moodFromMomentum } from './clubs.js';
@@ -129,7 +130,7 @@ export function playLeagueDate(state, dateEvent, divisionKey) {
       matchday: dateEvent.matchday,
       division: divisionKey,
       competition: 'league',
-      competitionLabel: divisionKey === 'd1' ? 'Liga Primera' : 'Liga Segunda',
+      competitionLabel: divisionKey === 'd1' ? `Liga ${countryOf(state).firstShort}` : `Liga ${countryOf(state).secondShort || 'Segunda'}`,
       homeTeamId: homeTeam.id,
       awayTeamId: awayTeam.id,
       homeName: homeTeam.name,

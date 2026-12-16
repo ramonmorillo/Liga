@@ -1,5 +1,6 @@
 export const namePools = {
   España: { first: ['Alejandro', 'Sergio', 'Álvaro', 'Hugo', 'Iker', 'Pablo', 'Dani', 'Javier', 'Marcos', 'Iván'], last: ['García', 'López', 'Martínez', 'Santos', 'Romero', 'Navarro', 'Gil', 'Molina', 'Ruiz', 'Torres'] },
+  Inglaterra: { first: ['Jack', 'Harry', 'Oliver', 'George', 'Charlie', 'Jude'], last: ['Smith', 'Taylor', 'Walker', 'Wright', 'Hughes', 'Carter'] },
   Francia: { first: ['Lucas', 'Antoine', 'Mathis', 'Hugo', 'Theo', 'Nicolas'], last: ['Dubois', 'Lefevre', 'Martin', 'Bernard', 'Laurent', 'Moreau'] },
   Alemania: { first: ['Lukas', 'Jonas', 'Maximilian', 'Felix', 'Nico', 'Leon'], last: ['Muller', 'Schmidt', 'Weber', 'Wagner', 'Fischer', 'Becker'] },
   Italia: { first: ['Lorenzo', 'Marco', 'Davide', 'Matteo', 'Giovanni', 'Andrea'], last: ['Rossi', 'Esposito', 'Bianchi', 'Ricci', 'Romano', 'Gallo'] },
@@ -14,5 +15,5 @@ export const namePools = {
   Senegal: { first: ['Moussa', 'Ibrahima', 'Cheikh', 'Mamadou', 'Pape', 'Abdou'], last: ['Ndiaye', 'Diop', 'Sarr', 'Sow', 'Ba', 'Faye'] },
 };
 
-export const euNationalities = ['España', 'Francia', 'Alemania', 'Italia', 'Portugal', 'Países Bajos', 'Bélgica', 'Croacia'];
+export const euNationalities = ['España', 'Inglaterra', 'Francia', 'Alemania', 'Italia', 'Portugal', 'Países Bajos', 'Bélgica', 'Croacia'];
 export const nonEuNationalities = ['Brasil', 'Argentina', 'Uruguay', 'Marruecos', 'Senegal'];

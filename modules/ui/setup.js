@@ -48,6 +48,14 @@ export function paintSelect(app, root, repaint) {
     app.screen = 'manager';
     repaint();
   });
+  root.querySelectorAll('[data-country]').forEach((button) => button.addEventListener('click', () => {
+    readFields(app);
+    app.setup.country = button.dataset.country;
+    app.setup.set = 'real';
+    app.setup.division = 1;
+    app.setup.clubId = null;
+    repaint();
+  }));
   root.querySelectorAll('[data-division]').forEach((button) => button.addEventListener('click', () => {
     readFields(app);
     app.setup.division = Number(button.dataset.division);
@@ -73,11 +81,12 @@ export function paintSelect(app, root, repaint) {
   startButton.addEventListener('click', () => {
     readFields(app);
     if (!app.setup.clubId) return;
-    const set = clubSets()[app.setup.set];
+    const set = clubSets(app.setup.country)[app.setup.set];
     clearGame();
     app.state = createNewGame(parseSeed(app.setup.seed), {
       firstDivisionTeams: set.d1,
       secondDivisionTeams: set.d2,
+      country: app.setup.country || 'es',
       userTeamId: app.setup.clubId,
       managerName: app.setup.manager,
       clubsReviewed: set.reviewed,

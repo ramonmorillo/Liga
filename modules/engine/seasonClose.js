@@ -152,7 +152,7 @@ export function finalizeSeason(state) {
   const firstChampion = getTeamById(state, state.firstStandings[0].teamId);
   const { promotions } = state.rules;
   const promoted = state.secondStandings.slice(0, promotions).map((row) => getTeamById(state, row.teamId));
-  const relegated = state.firstStandings.slice(-promotions).map((row) => getTeamById(state, row.teamId));
+  const relegated = state.firstStandings.slice(state.firstStandings.length - promotions).map((row) => getTeamById(state, row.teamId));
   const secondChampion = getTeamById(state, state.secondStandings[0]?.teamId);
 
   const cup = getTournament(state, 'cup');

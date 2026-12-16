@@ -2,11 +2,18 @@
 // Se juegan FECHA A FECHA junto al calendario del jugador (dateRunner.js) y, al cerrar la temporada, sus tablas
 // finales deciden los clubes extranjeros que juegan Europa (tournaments.js lee state.europeExternal).
 import { EUROPE_LEAGUES, EUROPEAN_COMPETITION_NAMES } from '../../data/europeClubs.js';
+import { countryOf, spainAsEuropeLeague } from '../../data/countries.js';
 import { random, randInt, shuffle } from '../core/rng.js';
 import { generateDoubleRoundRobin } from './scheduler.js';
 
 const emptyRow = (team) => ({ teamId: team.id, teamName: team.name, points: 0, gf: 0, ga: 0, gd: 0, wins: 0, draws: 0, losses: 0, played: 0 });
 const compareRows = (a, b) => b.points - a.points || b.gd - a.gd || b.gf - a.gf || a.teamName.localeCompare(b.teamName);
+
+/** Ligas que se simulan en versión ligera: todas menos la del país que dirige el jugador (esa va con el motor completo). */
+export function foreignMetas(state) {
+  const own = countryOf(state).leagueKey;
+  return [...EUROPE_LEAGUES, spainAsEuropeLeague()].filter((meta) => meta.key !== own);
+}
 
 function buildLeague(meta) {
   // Cada temporada la fuerza varía un poco (forma del año).
@@ -23,7 +30,7 @@ function buildLeague(meta) {
 /** Crea (o recrea al cambiar de temporada) el estado de las ligas extranjeras. Usa azar: solo desde el motor. */
 export function ensureForeignLeagues(state, season = state.season) {
   if (state.foreign?.season === season && state.foreign.leagues) return state.foreign;
-  state.foreign = { season, leagues: Object.fromEntries(EUROPE_LEAGUES.map((meta) => [meta.key, buildLeague(meta)])) };
+  state.foreign = { season, leagues: Object.fromEntries(foreignMetas(state).map((meta) => [meta.key, buildLeague(meta)])) };
   return state.foreign;
 }
 
@@ -112,7 +119,7 @@ function leagueSummary(meta, league) {
 /** Cierra la temporada de las ligas extranjeras y devuelve el resumen que lee Europa. Prepara la siguiente. */
 export function closeForeignSeason(state) {
   playForeignUpTo(state, 999);
-  const leagues = EUROPE_LEAGUES.map((meta) => leagueSummary(meta, state.foreign.leagues[meta.key]));
+  const leagues = foreignMetas(state).map((meta) => leagueSummary(meta, state.foreign.leagues[meta.key]));
   const pick = (row, league) => ({ source: league.name, teamId: row.teamId, teamName: row.teamName });
   const qualifiers = {
     champions: leagues.map((l) => pick(l.europeSlots.champions[0], l)),

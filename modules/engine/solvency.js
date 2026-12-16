@@ -15,6 +15,7 @@ export function checkSolvency(state) {
     board.debtWarn = 0;
     return;
   }
+  const consequence = state.secondDivision.length ? 'el club descenderá de categoría' : 'la directiva te retirará su confianza';
   const late = state.currentMatchday >= Math.ceil(state.maxMatchday * 0.6);
   const level = late ? 2 : 1;
   if ((board.debtWarn || 0) >= level) return;
@@ -23,8 +24,8 @@ export function checkSolvency(state) {
     type: 'directiva',
     title: level === 1 ? '⚠ Situación económica grave' : '🚨 ÚLTIMO AVISO económico',
     text: level === 1
-      ? `El club tiene un saldo de ${fmt(team.budget)}. Si la temporada termina con saldo negativo, el club descenderá de categoría. Vende jugadores o reduce gastos.`
-      : `Seguimos con ${fmt(team.budget)} y la temporada está avanzada. Si no cierras en positivo, el club descenderá.`,
+      ? `El club tiene un saldo de ${fmt(team.budget)}. Si la temporada termina con saldo negativo, ${consequence}. Vende jugadores o reduce gastos.`
+      : `Seguimos con ${fmt(team.budget)} y la temporada está avanzada. Si no cierras en positivo, ${consequence}.`,
     action: { view: 'market', label: 'Ir al mercado' },
   });
 }

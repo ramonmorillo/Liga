@@ -1,3 +1,4 @@
+import { COUNTRIES, rawClubsFor } from '../../data/countries.js';
 import { secondDivisionTeams } from '../../data/secondDivision.js';
 import { firstDivisionTeams } from '../../data/teams.js';
 import { competitions } from '../../data/trophies.js';
@@ -17,9 +18,12 @@ import { generateDoubleRoundRobin } from './scheduler.js';
  * `clubsReviewed` (false = la lista de clubes es un borrador y la interfaz lo avisa).
  */
 export function createNewGame(seed = freshSeed(), options = {}) {
-  const rules = { ...DEFAULT_RULES, ...(options.rules || {}) };
-  const firstRaw = options.firstDivisionTeams || firstDivisionTeams;
-  const secondRaw = options.secondDivisionTeams || secondDivisionTeams;
+  // Otro país (en/it/de/fr): solo 1.ª división, sin ascensos ni descensos y Copa solo de esa división.
+  const country = COUNTRIES[options.country] && options.country !== 'es' ? options.country : 'es';
+  const pack = country === 'es' ? null : rawClubsFor(country);
+  const rules = { ...DEFAULT_RULES, ...(pack ? { promotions: 0, cupDivisions: ['d1'] } : {}), ...(options.rules || {}) };
+  const firstRaw = options.firstDivisionTeams || pack?.d1 || firstDivisionTeams;
+  const secondRaw = options.secondDivisionTeams || pack?.d2 || secondDivisionTeams;
   const rng = createRngState(seed);
   bindRng({ rng });
   const firstDivision = firstRaw.map((team, idx) => setupTeam(team, idx, 1));
@@ -31,6 +35,7 @@ export function createNewGame(seed = freshSeed(), options = {}) {
     version: CURRENT_STATE_VERSION,
     rng,
     rules,
+    country,
     manager: { name: String(options.managerName || 'Mánager').trim().slice(0, 40) || 'Mánager' },
     clubsReviewed: options.clubsReviewed !== false,
     inbox: [],

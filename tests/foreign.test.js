@@ -44,3 +44,31 @@ test('tamaño: las ligas extranjeras ocupan poco', () => {
   playSeason(s);
   assert.ok(JSON.stringify(s.foreign).length < 60000);
 });
+
+test('jugar en Inglaterra, Italia, Alemania o Francia: una división, sin ascensos ni descensos y España pasa a liga ligera', async () => {
+  const { rawClubsFor, COUNTRIES } = await import('../data/countries.js');
+  for (const country of ['en', 'it', 'de', 'fr']) {
+    const pack = rawClubsFor(country);
+    const s = createNewGame(21, { country, firstDivisionTeams: pack.d1, secondDivisionTeams: [], userTeamId: 'd1-2' });
+    assert.equal(s.country, country);
+    assert.equal(s.secondDivision.length, 0);
+    assert.equal(s.rules.promotions, 0);
+    assert.equal(s.firstDivision.length, pack.d1.length);
+    assert.ok(!s.foreign.leagues[COUNTRIES[country].leagueKey], 'su propia liga no se simula en versión ligera');
+    assert.ok(s.foreign.leagues.iberia, 'España se simula en versión ligera');
+    const names = s.firstDivision.map((t) => t.name).sort();
+    playSeason(s);
+    playSeason(s);
+    assert.deepEqual(s.firstDivision.map((t) => t.name).sort(), names, 'los mismos clubes: sin descensos');
+    assert.equal(s.secondDivision.length, 0);
+    assert.ok(s.europeExternal.leagues.some((l) => l.key === 'iberia'));
+    assert.ok(JSON.stringify(s).length < 3_000_000);
+  }
+});
+
+test('jugar en España sigue igual: 2 divisiones y sin liga ligera propia', () => {
+  const s = createNewGame(22);
+  assert.equal(s.country, 'es');
+  assert.ok(!s.foreign.leagues.iberia);
+  assert.ok(s.secondDivision.length > 0);
+});

@@ -1,7 +1,8 @@
 import { EUROPE_LEAGUES } from '../../data/europeClubs.js';
+import { spainAsEuropeLeague } from '../../data/countries.js';
 import { randInt } from '../core/rng.js';
 
-const REAL_CLUBS = new Map(EUROPE_LEAGUES.flatMap((league) => league.clubs.map((club) => [club.name, club])));
+const REAL_CLUBS = new Map([...EUROPE_LEAGUES, spainAsEuropeLeague()].flatMap((league) => league.clubs.map((club) => [club.name, club])));
 
 function buildExternalPlayers(teamId) {
   const shape = [
