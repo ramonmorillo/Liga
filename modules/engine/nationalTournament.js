@@ -112,12 +112,13 @@ function reportManaged(state, it, m, label) {
 }
 
 function managedSummary(it, code) {
-  if (it.champion === code) return '¡Campeón del mundo!';
+  const area = it.kind === 'euro' ? 'de Europa' : 'del mundo';
+  if (it.champion === code) return `¡Campeón ${area}!`;
   const played = [...it.rounds].reverse().find((r) => r.matches.some((m) => m.home === code || m.away === code));
   if (!played) return 'Eliminado en la fase de grupos';
   const m = played.matches.find((x) => x.home === code || x.away === code);
   const won = m.pens ? (m.pens[0] > m.pens[1]) === (m.home === code) : (m.hg > m.ag) === (m.home === code);
-  if (played.name === 'Final') return 'Subcampeón del mundo';
+  if (played.name === 'Final') return `Subcampeón ${area}`;
   if (played.name === 'Tercer puesto') return won ? 'Tercer puesto' : 'Cuarto puesto';
   return `Eliminado en ${played.name.toLowerCase()}`;
 }

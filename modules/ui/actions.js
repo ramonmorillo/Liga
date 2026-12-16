@@ -52,6 +52,7 @@ export function bindViewActions({ app, root, repaint }) {
     app.view = result.ok ? views.dashboard : views.national;
     repaint();
   }));
+  root.querySelectorAll('[data-action="nat-tab"]').forEach((button) => button.addEventListener('click', () => { app.state.ui.nationalTab = button.dataset.tab; repaint(); }));
   root.querySelector('[data-action="nat-decline"]')?.addEventListener('click', () => { declineManaging(app.state); repaint(); });
   root.querySelector('[data-action="nat-pick"]')?.addEventListener('click', () => { app.view = views.national; repaint(); });
   root.querySelector('[data-action="simulate"]')?.addEventListener('click', () => runSimulation(app, repaint));
