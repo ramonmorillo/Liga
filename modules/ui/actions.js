@@ -23,7 +23,8 @@ function runSimulation(app, repaint, maxDates = 1) {
   for (let played = 1; played < maxDates && !output.done && unreadCount(app.state) <= unreadBefore; played += 1) {
     output = simulateMatchday(app.state);
   }
-  if (output.done) app.view = views.endSeason;
+  if (output.national) app.view = views.national;
+  else if (output.done) app.view = views.endSeason;
   else if (app.view !== views.dashboard) app.view = views.matchday;
   const mine = recentResults(app.state, 1)[0];
   const mineText = mine && mine.matchday >= app.state.currentMatchday - 1 ? ` Tu partido: ${mine.home ? 'en casa' : 'fuera'} ${mine.gf}-${mine.ga}.` : '';
@@ -31,7 +32,7 @@ function runSimulation(app, repaint, maxDates = 1) {
   if (output.done || /bloqueado/i.test(output.message)) addInbox(app.state, { type: 'temporada', title: 'Temporada', text });
   toast(text, !/bloqueado/i.test(output.message));
   repaint();
-  if (!output.done) showRecap(app.state, app.state.currentMatchday - 1 >= dayBefore ? app.state.currentMatchday - 1 : dayBefore);
+  if (!output.done && !output.national) showRecap(app.state, app.state.currentMatchday - 1 >= dayBefore ? app.state.currentMatchday - 1 : dayBefore);
 }
 
 export function bindViewActions({ app, root, repaint }) {
