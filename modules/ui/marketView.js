@@ -49,22 +49,36 @@ function buyCards(state, userTeam, open) {
 
 function offersTab(state) {
   const mine = pendingOffers(state).filter((o) => o.buyerTeamId === state.userTeamId);
-  const row = (o) => `<li class="mk-offer"><span><b>${escapeHtml(o.playerName)}</b> · ${escapeHtml(o.sellerTeamName)}</span><span>${money(o.amount)}</span>${o.status === 'counter'
-    ? `<span>Piden <b>${money(o.counterAmount)}</b></span><button class="btn primary" data-action="accept-offer" data-offer="${o.id}">Aceptar</button><button class="btn danger" data-action="reject-offer" data-offer="${o.id}">Retirar</button>`
-    : '<span class="small">Esperando respuesta (al simular la siguiente fecha)</span>'}</li>`;
-  return `<h3>Ofertas que has hecho</h3><ul class="mk-offers">${mine.map(row).join('') || '<li class="small">Ninguna abierta.</li>'}</ul>`;
+  const card = (o) => {
+    const counter = o.status === 'counter';
+    return `<article class="mk-own">
+      <header><strong>${escapeHtml(o.playerName)}</strong><span class="mk-state ${counter ? 'counter' : ''}">${counter ? 'Contraoferta' : 'Pendiente'}</span><small>${crestSvg(getTeamById(state, o.sellerTeamId) || { name: o.sellerTeamName, colors: ['#475569', '#94a3b8'] }, 16)} ${escapeHtml(o.sellerTeamName)}</small></header>
+      <ul class="mk-bids"><li class="mk-bid"><span class="mk-bid-club">Tu oferta</span><b>${money(o.amount)}</b></li>
+      ${counter ? `<li class="mk-bid best"><span class="mk-bid-club">Piden</span><b>${money(o.counterAmount)}</b><button class="btn primary" data-action="accept-offer" data-offer="${o.id}">Aceptar</button><button class="btn danger" data-action="reject-offer" data-offer="${o.id}" title="Retirar oferta">✕</button></li>` : '<li class="small mk-none">El club responde al simular la siguiente fecha.</li>'}</ul>
+    </article>`;
+  };
+  return `<h3>Ofertas que has hecho</h3><div class="mk-owns">${mine.map(card).join('') || '<p class="small">No tienes ofertas abiertas. Ve a «Fichar» y pulsa Ofertar.</p>'}</div>`;
 }
 
 function minePlayers(state, team, open) {
   const players = team.squad.filter((p) => isPlayerMarketEligible(p, state.year));
   const incoming = getTeamOffers(state, team.id);
-  const rows = players.map((p) => {
-    const offers = incoming.filter((o) => o.playerId === p.id && o.status === 'pending');
-    return `<li class="mk-offer"><span>${posBadge(p)} <b>${name(p)}</b> · ${p.age} años</span><span>${money(p.value)}</span>
-      <button class="btn" data-action="renew-contract" data-team="${team.id}" data-player="${p.id}">Renovar 2 temp.</button>
-      ${offers.map((o) => `<span>${escapeHtml(o.buyerTeamName)}: <b>${money(o.amount)}</b></span><button class="btn primary" data-action="accept-offer" data-offer="${o.id}">Vender</button><button class="btn danger" data-action="reject-offer" data-offer="${o.id}">Rechazar</button>`).join('')}</li>`;
+  const cards = players.map((p) => {
+    const offers = incoming.filter((o) => o.playerId === p.id && o.status === 'pending').sort((x, y) => y.amount - x.amount);
+    const bids = offers.map((o, i) => `<li class="mk-bid ${i === 0 ? 'best' : ''}">
+      ${crestSvg(getTeamById(state, o.buyerTeamId) || { name: o.buyerTeamName, colors: ['#475569', '#94a3b8'] }, 20)}
+      <span class="mk-bid-club">${escapeHtml(o.buyerTeamName)}</span>
+      <b>${money(o.amount)}</b>
+      <button class="btn primary" data-action="accept-offer" data-offer="${o.id}">Vender</button>
+      <button class="btn danger" data-action="reject-offer" data-offer="${o.id}" title="Rechazar oferta">✕</button>
+    </li>`).join('');
+    return `<article class="mk-own">
+      <header>${posBadge(p)}<strong>${name(p)}</strong><small>${p.age} años · valor ${money(p.value)}</small>
+        <button class="btn" data-action="renew-contract" data-team="${team.id}" data-player="${p.id}">Renovar 2 temp.</button></header>
+      ${offers.length ? `<p class="mk-bids-title">${offers.length} oferta${offers.length > 1 ? 's' : ''} · la mejor primero</p><ul class="mk-bids">${bids}</ul>` : '<p class="small mk-none">Sin ofertas por ahora.</p>'}
+    </article>`;
   });
-  return `<h3>Jugadores que acaban contrato</h3><ul class="mk-offers">${rows.join('') || '<li class="small">Nadie de tu plantilla está en su último año.</li>'}</ul>`;
+  return `<h3>Jugadores que acaban contrato</h3><p class="small">Renueva o escucha las ofertas de otros clubes. Si no haces nada, se marchan libres.</p><div class="mk-owns">${cards.join('') || '<p class="small">Nadie de tu plantilla está en su último año.</p>'}</div>`;
 }
 
 export function marketView(state) {
