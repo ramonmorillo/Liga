@@ -5,6 +5,7 @@ import { autoPickLineup, swapLineupPlayer } from '../engine/lineups.js';
 import { simulateMatchday } from '../engine/season.js';
 import { acceptSponsorOffer, rejectSponsorOffer } from '../engine/sponsorships.js';
 import { releasePlayer, renewContract } from '../engine/contracts.js';
+import { keepYouth, sellYouth } from '../engine/youth.js';
 import { requestScoutReport } from '../engine/scouting.js';
 import { payReleaseClause } from '../engine/transfers.js';
 import { createTransferOffer, resolveTransferOffer } from '../engine/offers.js';
@@ -246,6 +247,14 @@ export function bindViewActions({ app, root, repaint }) {
   root.querySelectorAll('[data-action="renew-contract"]').forEach((button) => {
     button.addEventListener('click', () => {
       notify(app, 'Contratos', renewContract(app.state, button.dataset.team, button.dataset.player, 2));
+      repaint();
+    });
+  });
+
+  root.querySelectorAll('[data-action="youth-keep"], [data-action="youth-sell"]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const act = button.dataset.action === 'youth-keep' ? keepYouth : sellYouth;
+      notify(app, 'Cantera', act(app.state, button.dataset.player));
       repaint();
     });
   });

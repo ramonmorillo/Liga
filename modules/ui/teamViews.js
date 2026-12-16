@@ -7,6 +7,7 @@ import { ensureSpecificPosition } from '../engine/positions.js';
 import { getTeamOffers } from '../engine/offers.js';
 import { getReport, publicTier } from '../engine/scouting.js';
 import { isPlayerMarketEligible, isTransferWindowOpen } from '../engine/transfers.js';
+import { youthCard } from './youthView.js';
 import { playerCardView } from './playerCard.js';
 import { trainingPanel } from './trainingView.js';
 import { crestSvg, kitSvg, money, posBadge, ratingChip, teamBadge } from './renderers.js';
@@ -124,7 +125,7 @@ export function teamDetailView(state) {
     computePlayerStatus(selectedPlayer);
   }
 
-  const squadTab = `<section class="card">
+  const squadTab = `${team.id === state.userTeamId ? youthCard(team) : ''}<section class="card">
       <h3>Plantilla</h3>
       ${selectedPlayer ? playerCardView(state, selectedPlayer, selectedStatus, userTeam) : ''}
       <div class="table-wrap"><table><thead><tr><th>Jugador</th><th>Estado</th><th>Pos</th><th>Edad</th><th>Nac.</th><th>Med</th><th>Contrato</th><th>Restante</th><th title="Condición / Forma / Moral">Cond · Forma · Moral</th><th>Goles</th><th>Acciones</th></tr></thead><tbody>

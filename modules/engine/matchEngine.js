@@ -2,6 +2,7 @@
 // atributos enfrentados y las tácticas. El mismo código sirve para el modo rápido y el directo (con narración):
 // el texto se decide sin azar, así los dos modos consumen EXACTAMENTE el mismo azar y dan el mismo resultado.
 // El generador se pasa como parámetro explícito: `rand()` devuelve un número en [0, 1).
+import { trainingMatchEffect } from './training.js';
 import { ATTRIBUTES } from './attributes.js';
 import { narrate } from './narration.js';
 import { tacticEffects } from './tactics.js';
@@ -21,9 +22,10 @@ export const K = {
   XG_SHAPE: 2.5,
   FIN_EXP: 1.1,
   GK_EXP: 1.0,
-  PENALTY: 0.011,
-  YELLOW: 0.075,
-  DIRECT_RED: 0.0035,
+  PENALTY: 0.016,
+  YELLOW: 0.095,
+  DIRECT_RED: 0.0012,
+  SECOND_YELLOW: 0.15, // con amarilla, solo un 15 % de las faltas acaba en doble amarilla (el jugador se contiene)
   INJURY: 0.007,
   OWN_GOAL: 0.012,
   RED_PENALTY: 0.9,
@@ -35,7 +37,7 @@ const attr = (p, key) => (p.attrs ? p.attrs[A[key]] : p.overall / 5);
 const mean = (list, fn) => (list.length ? list.reduce((acc, p) => acc + fn(p), 0) / list.length : REF * 0.7);
 
 /** Perfil de un once: medias de atributos (1–20) por función, ajustadas por la condición física. */
-function buildProfile(players) {
+function buildProfile(players, team) {
   // Condición física, moral y forma modulan el rendimiento (equipos extranjeros simulados: valores planos).
   const cond = (p) => (0.8 + (0.2 * p.energy) / 100) * (0.97 + (0.03 * (p.morale ?? 75)) / 100) * (0.97 + (0.03 * (p.form ?? 75)) / 100);
   const at = (p, key) => attr(p, key) * cond(p);
@@ -43,7 +45,8 @@ function buildProfile(players) {
   const [gk, def, mid, fwd] = [by('POR'), by('DEF'), by('MED'), by('DEL')];
   const creators = [...mid, ...fwd];
   const keeper = gk[0];
-  return {
+  const fx = team ? trainingMatchEffect(team) : null;
+  const profile = {
     creation: mean(creators, (p) => (at(p, 'pas') + at(p, 'vis') + at(p, 'reg') + at(p, 'des')) / 4),
     finishing: mean([...fwd, ...fwd, ...mid], (p) => at(p, 'fin')),
     defense: 0.65 * mean(def, (p) => (at(p, 'mar') + at(p, 'ent') + at(p, 'col') + at(p, 'cab')) / 4)
@@ -52,6 +55,8 @@ function buildProfile(players) {
     press: mean(creators, (p) => (at(p, 'res') + at(p, 'agr') + at(p, 'ent')) / 3),
     keeper: keeper ? (2 * at(keeper, 'ref') + at(keeper, 'man') + at(keeper, 'col')) / 4 : REF * 0.6,
   };
+  // El entrenamiento de la semana (puesta a punto y foco) escala el perfil: ver training.js.
+  return fx ? Object.fromEntries(Object.entries(profile).map(([k, v]) => [k, v * fx.all * (fx[k] || 1)])) : profile;
 }
 
 function makeSide(team, lineup, tactics, coachPenalty) {
@@ -67,7 +72,7 @@ function makeSide(team, lineup, tactics, coachPenalty) {
 }
 
 function refreshSide(side) {
-  side.profile = buildProfile(side.players);
+  side.profile = buildProfile(side.players, side.team);
   side.fx = tacticEffects(side.tactics);
 }
 
@@ -184,10 +189,12 @@ function attackPhase(m, a, d, aIdx, minute) {
   if (foulU < K.YELLOW) {
     const culprit = pickWeighted(rand, d.players.filter((p) => p.position !== 'POR'), (p) => attr(p, 'agr') + (p.position === 'DEF' ? 4 : p.position === 'MED' ? 3 : 0));
     if (d.yellow.has(culprit.id)) {
-      addEvent(m, minute, 'red', 1 - aIdx, culprit, { reason: 'doble amarilla' });
-      d.off.add(culprit.id);
-      d.reds += 1;
-      leavePitch(m, 1 - aIdx, culprit, false);
+      if (redU < K.SECOND_YELLOW) {
+        addEvent(m, minute, 'red', 1 - aIdx, culprit, { reason: 'doble amarilla' });
+        d.off.add(culprit.id);
+        d.reds += 1;
+        leavePitch(m, 1 - aIdx, culprit, false);
+      }
     } else {
       d.yellow.add(culprit.id);
       addEvent(m, minute, 'yellow', 1 - aIdx, culprit);

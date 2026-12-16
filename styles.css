@@ -462,3 +462,7 @@ button.cal-fx{cursor:pointer}
 .mk-card footer{display:flex;gap:6px;margin-top:auto}.mk-card footer .btn:first-child{flex:1}
 .mk-offers{list-style:none;padding:0;display:grid;gap:6px}.mk-offer{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.06)}
 .mk-offer>span:first-child{flex:1;min-width:180px}
+
+.sharp{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:8px 0}
+.sharp-bar{flex:1;min-width:120px;height:10px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.sharp-bar i{display:block;height:100%;border-radius:99px;background:#22c55e}.sharp-bar.mid i{background:#f59e0b}.sharp-bar.bad i{background:#ef4444}

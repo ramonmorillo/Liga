@@ -1,3 +1,4 @@
+import { checkSolvency } from './solvency.js';
 import { bindRng } from '../core/rng.js';
 import { allTeams } from '../core/state.js';
 import { listDateEvents, mapCompetitionLabel } from './calendar.js';
@@ -36,6 +37,7 @@ export function simulateMatchday(state) {
   runWeek(state);
   const matchdaySummary = registerMatchdaySummary(state, allReports);
   updateBoard(state);
+  checkSolvency(state);
 
   if (!state.winterWindowOpened && state.currentMatchday >= Math.ceil(state.maxMatchday / 2)) {
     state.transferWindow = 'winter';
