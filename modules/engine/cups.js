@@ -1,3 +1,4 @@
+import { settleGate } from './gate.js';
 import { randInt, random, shuffle } from '../core/rng.js';
 import { getTeamById } from '../core/state.js';
 import { getExternalTournamentTeam } from './externalTeams.js';
@@ -118,6 +119,7 @@ export function playTournamentEvent(state, tournament, dateEvent) {
 
     if (!homeTeam || !awayTeam) return;
     const raw = simulateMatch(homeTeam, awayTeam, homeLineup, awayLineup, { competitionLabel: tournament.title });
+    settleGate(state, homeTeam, raw, { competitionKey: tournament.key, round: round.round });
     applyMatchInjuries(homeTeam, awayTeam, raw.injuries);
 
     let resolved = { ...raw, extraTime: false, penalties: null, resolutionText: null };

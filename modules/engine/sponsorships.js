@@ -1,3 +1,4 @@
+import { levelBudget } from './valuation.js';
 import { pick, random, uid } from '../core/rng.js';
 import { allTeams, getTeamById } from '../core/state.js';
 import { registerFinancialEvent } from './finance.js';
@@ -20,7 +21,7 @@ export function ensureSponsorshipState(state) {
 function createSponsorOffer(state, team) {
   const sponsor = pick(SPONSOR_NAMES);
   const years = random() < 0.42 ? 1 : random() < 0.75 ? 2 : 3;
-  const amount = Math.round((1800000 + team.prestige * 240000 + team.strength * 170000) * (0.85 + random() * 0.5));
+  const amount = Math.round(levelBudget(team.strength) * 0.16 * (0.85 + random() * 0.5)); // patrocinio ≈ 16 % del nivel económico del club
   const offer = {
     id: uid(`sponsor-${state.season}-${team.id}`),
     teamId: team.id,

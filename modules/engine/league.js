@@ -1,3 +1,4 @@
+import { settleGate } from './gate.js';
 import { sortStandings } from '../core/state.js';
 import { moodFromMomentum } from './clubs.js';
 import { evaluateCoachStatus } from './coaches.js';
@@ -121,6 +122,7 @@ export function playLeagueDate(state, dateEvent, divisionKey) {
       isBigMatch,
       preset: state.presetResults?.[key],
     });
+    settleGate(state, homeTeam, result, { competitionKey: 'league', isBigMatch });
     applyMatchInjuries(homeTeam, awayTeam, result.injuries);
     const record = createMatchRecord(state, {
       dateIndex: dateEvent.dateIndex,

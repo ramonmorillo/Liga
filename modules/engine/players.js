@@ -84,6 +84,7 @@ export function resetSeasonStats(team) {
   team.finances.transferIn = 0;
   team.finances.transferOut = 0;
   team.finances.prizes = 0;
+  team.finances.gate = 0;
 
   team.squad.forEach((player) => {
     player.seasonGoals = 0;

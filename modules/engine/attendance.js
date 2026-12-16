@@ -17,7 +17,7 @@ export function makeAttendance(homeTeam, awayTeam, competitionLabel = 'Liga') {
     : 1;
   const bigMatchBoost = homeTeam._matchContext?.isBigMatch ? 1.1 : 1;
   const expected = homeTeam.stadium.capacity
-    * 0.62
+    * 0.5
     * prestigeBoost
     * rivalry
     * competitionBoost
