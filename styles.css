@@ -515,3 +515,6 @@ button.cal-fx{cursor:pointer}
 .nt-pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:.5rem;margin:.8rem 0}
 .nt-pick-btn{display:flex;align-items:center;gap:.6rem;text-align:left;padding:.5rem .7rem}
 .nt-pick-btn small{display:block;opacity:.7}
+
+.nt-bronze{margin-top:.8rem;max-width:230px}.nt-bronze h4{margin:0 0 6px;font-size:.8rem;text-transform:uppercase;opacity:.7}
+.kb-row small{opacity:.6;font-size:.65rem}

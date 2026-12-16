@@ -86,3 +86,16 @@ test('dirigir una selección en el Mundial: pasa a ser tu equipo, juega con el m
   assert.ok(s.national.history[0].managed.result);
   assert.ok(!s._externalTournamentTeams || !Object.keys(s._externalTournamentTeams).some((k) => k.startsWith('ext:nat-')));
 });
+
+test('también se puede dirigir una selección en la Eurocopa', async () => {
+  const { manageNation, canManageNation } = await import('../modules/engine/nationalManage.js');
+  const s = createNewGame(35);
+  bindRng(s);
+  const club = s.userTeamId;
+  startNationalTournament(s, 'euro');
+  assert.ok(canManageNation(s));
+  assert.equal(manageNation(s, s.national.interlude.groups[1].codes[2]).ok, true);
+  while (s.national.interlude) playNationalDay(s);
+  assert.equal(s.userTeamId, club);
+  assert.match(s.national.history[0].managed.result, /Campe|Subcampe|Eliminado/);
+});

@@ -29,12 +29,12 @@ function hslToHex(text) {
 
 export const canManageNation = (state) => {
   const it = state.national?.interlude;
-  return Boolean(it && it.kind === 'worldcup' && it.stage === 'groups' && it.day === 0 && !it.managed && !it.declined);
+  return Boolean(it && it.stage === 'groups' && it.day === 0 && !it.managed && !it.declined);
 };
 
 /** El usuario pasa a dirigir la selección `code` durante este Mundial. */
 export function manageNation(state, code) {
-  if (!canManageNation(state)) return { ok: false, message: 'Solo se puede elegir selección al empezar el Mundial.' };
+  if (!canManageNation(state)) return { ok: false, message: 'Solo se puede elegir selección al empezar el torneo.' };
   const it = state.national.interlude;
   const nation = nationByCode(code);
   if (!nation || !it.ratings[code]) return { ok: false, message: 'Esa selección no juega este Mundial.' };
@@ -50,7 +50,7 @@ export function manageNation(state, code) {
   state.secondDivision.push(team);
   state.userTeamId = team.id;
   state.selectedTeamId = team.id;
-  addInbox(state, { type: 'selección', title: `Diriges a ${nation.name}`, text: `La federación te confía a ${nation.name} para el Mundial. Revisa la plantilla y el once en «Mi club» antes de cada partido.`, action: { view: 'teamDetail', label: 'Ver mi selección' } });
+  addInbox(state, { type: 'selección', title: `Diriges a ${nation.name}`, text: `La federación te confía a ${nation.name} para la ${it.title}. Revisa la plantilla y el once en «Mi club» antes de cada partido.`, action: { view: 'teamDetail', label: 'Ver mi selección' } });
   return { ok: true, message: `Ahora diriges a ${nation.name}.` };
 }
 
@@ -87,6 +87,6 @@ export function releaseManagedNation(state, it, summaryOf) {
   state.userTeamId = previousTeamId;
   state.selectedTeamId = previousTeamId;
   const result = summaryOf(code);
-  addInbox(state, { type: 'selección', title: `Fin del Mundial con ${nationByCode(code).name}`, text: `${result}. Vuelves a tu club.` });
+  addInbox(state, { type: 'selección', title: `Fin de la ${it.title} con ${nationByCode(code).name}`, text: `${result}. Vuelves a tu club.` });
   return result;
 }
