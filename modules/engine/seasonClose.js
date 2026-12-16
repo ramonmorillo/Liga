@@ -1,4 +1,5 @@
 import { applyInsolvency } from './solvency.js';
+import { expireYouth, generateYouthProspect } from './youth.js';
 import { compactOldMatches } from './archive.js';
 import { evaluateSeasonObjective, setSeasonObjective } from './board.js';
 import { allTeams, getTeamById, sortStandings } from '../core/state.js';
@@ -143,6 +144,7 @@ export function ensureCompetitionsResolvedBeforeClosure(state) {
 }
 
 export function finalizeSeason(state) {
+  expireYouth(state);
   sortStandings(state.firstStandings);
   sortStandings(state.secondStandings);
   evaluateSeasonObjective(state);
@@ -288,6 +290,7 @@ export function finalizeSeason(state) {
   generateSponsorshipOffers(state);
   archivePlayers(state);
   setSeasonObjective(state);
+  generateYouthProspect(state);
 }
 
 export function repairStuckSeasonTransition(state) {
