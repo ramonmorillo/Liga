@@ -15,7 +15,9 @@ const scorer = (event) => (event.type === 'ownGoal' ? event.beneficiary : event.
 export function recapData(state, dateIndex) {
   const records = Object.values(state.matchArchive || {}).filter((r) => r.dateIndex === dateIndex);
   const mine = records.find((r) => r.homeTeamId === state.userTeamId || r.awayTeamId === state.userTeamId) || null;
-  return { mine, others: records.filter((r) => r !== mine && r.competition === (mine?.competition || r.competition)) };
+  // Solo los resultados de la división del usuario (Primera o Segunda); en copas, los del mismo torneo.
+  const sameGroup = (r) => r.competition === (mine?.competition || r.competition) && (r.division || null) === (mine?.division || null);
+  return { mine, others: records.filter((r) => r !== mine && sameGroup(r)) };
 }
 
 function verdict(state, r) {

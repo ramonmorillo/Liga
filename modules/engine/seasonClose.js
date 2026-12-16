@@ -1,3 +1,4 @@
+import { applyInsolvency } from './solvency.js';
 import { compactOldMatches } from './archive.js';
 import { evaluateSeasonObjective, setSeasonObjective } from './board.js';
 import { allTeams, getTeamById, sortStandings } from '../core/state.js';
@@ -186,6 +187,9 @@ export function finalizeSeason(state) {
   };
 
   assignSeasonPrizeMoney(state, summary, promoted);
+  summary.insolvent = applyInsolvency(state, promoted, relegated);
+  summary.relegated = relegated.map((team) => team.name);
+  summary.promoted = promoted.map((team) => team.name);
   storeSeasonFinalStandings(state);
 
   ['supercup', 'internationalSupercup', 'champions', 'cupWinners', 'continental2'].forEach((competitionKey) => {
@@ -245,8 +249,8 @@ export function finalizeSeason(state) {
   state.europeExternal.leagues = external.leagues;
   state.europeExternal.history.push(external);
 
-  const stayFirst = state.firstStandings.slice(0, state.firstStandings.length - promotions).map((row) => getTeamById(state, row.teamId));
-  const staySecond = state.secondStandings.slice(promotions).map((row) => getTeamById(state, row.teamId));
+  const stayFirst = state.firstStandings.map((row) => getTeamById(state, row.teamId)).filter((team) => !relegated.includes(team));
+  const staySecond = state.secondStandings.map((row) => getTeamById(state, row.teamId)).filter((team) => !promoted.includes(team));
 
   state.firstDivision = [...stayFirst, ...promoted].map((team) => ({ ...team, division: 1 }));
   state.secondDivision = [...relegated, ...staySecond].map((team) => ({ ...team, division: 2 }));
