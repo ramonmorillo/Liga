@@ -13,9 +13,12 @@ import { updateBoard } from './board.js';
 import { runWeek } from './training.js';
 import { ensureSeasonSetup } from './tournaments.js';
 import { runAiTransferWindow } from './marketAI.js';
+import { playNationalDay } from './nationalTournament.js';
 
 export function simulateMatchday(state) {
   bindRng(state); // cada punto de entrada usa el azar de SU partida
+  // Entre temporadas puede haber un torneo de selecciones: mientras dura, cada «fecha» es un día del torneo.
+  if (state.national?.interlude) return { ...playNationalDay(state), done: false, national: true };
   ensureSeasonSetup(state);
   ensureSponsorshipState(state);
   repairStuckSeasonTransition(state);

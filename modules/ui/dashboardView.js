@@ -4,12 +4,14 @@ import { ensureTraining, LOW_ENERGY } from '../engine/training.js';
 import { boardCard } from './inboxView.js';
 import { miniTable, nextUserFixture, otherCompetitionNow, recentResults } from './dashboardData.js';
 import { crestSvg, money } from './renderers.js';
+import { nationalHero } from './nationalView.js';
 import { escapeHtml } from './viewHelpers.js';
 
 const LETTER = { W: ['G', 'good'], D: ['E', 'warn'], L: ['P', 'bad'] };
 const formPills = (list) => list.map((r) => `<span class="form-pill ${LETTER[r.letter][1]}" title="${r.gf}-${r.ga}">${LETTER[r.letter][0]}</span>`).join('') || '<span class="small">Sin partidos</span>';
 
 function heroCard(state, user) {
+  if (state.national?.interlude) return nationalHero(state);
   const fixture = nextUserFixture(state);
   const other = otherCompetitionNow(state);
   const live = findLiveFixture(state);
@@ -77,8 +79,10 @@ function inboxCard(state) {
 
 export function dashboardView(state) {
   const user = getTeamById(state, state.userTeamId);
+  // Con una selección al mando solo tiene sentido la plantilla y la bandeja (la liga y la directiva son del club).
+  const national = Boolean(user?.isNational);
   return `<div class="dash">${heroCard(state, user)}
-    <div class="dash-grid">${tableCard(state, user)}${boardCard(state)}${resultsCard(state)}${squadCard(user)}${inboxCard(state)}</div></div>`;
+    <div class="dash-grid">${national ? '' : `${tableCard(state, user)}${boardCard(state)}${resultsCard(state)}`}${squadCard(user)}${inboxCard(state)}</div></div>`;
 }
 
 export function summaryCard(summary) {

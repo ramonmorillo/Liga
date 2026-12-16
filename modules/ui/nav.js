@@ -13,6 +13,7 @@ export const views = {
   cupNational: 'cupNational',
   international: 'international',
   foreign: 'foreign',
+  national: 'national',
   honours: 'honours',
   history: 'history',
   endSeason: 'endSeason',
@@ -27,7 +28,7 @@ const SECTIONS = [
   { key: 'home', ico: '🏠', label: 'Inicio', go: views.dashboard, views: [views.dashboard] },
   { key: 'club', ico: '🛡️', label: 'Mi club', go: views.teamDetail, own: true, views: [views.teamDetail] },
   { key: 'matches', ico: '⚽', label: 'Partidos', go: views.matchday, views: [views.matchday, views.calendar, views.matchDetail, views.live] },
-  { key: 'competitions', ico: '🏆', label: 'Competiciones', go: views.standings1, views: [views.standings1, views.standings2, views.cupNational, views.international, views.foreign, views.teams] },
+  { key: 'competitions', ico: '🏆', label: 'Competiciones', go: views.standings1, views: [views.standings1, views.standings2, views.cupNational, views.international, views.foreign, views.national, views.teams] },
   { key: 'market', ico: '💶', label: 'Mercado', go: views.market, views: [views.market] },
   { key: 'inbox', ico: '✉️', label: 'Bandeja', go: views.inbox, views: [views.inbox] },
   { key: 'more', ico: '☰', label: 'Más', go: views.more, views: [views.more, views.history, views.honours, views.endSeason, views.help] },
@@ -36,7 +37,7 @@ const SECTIONS = [
 // Pestañas secundarias dentro de cada sección.
 const SUBTABS = {
   matches: [[views.matchday, 'Jornada'], [views.calendar, 'Calendario']],
-  competitions: [[views.standings1, 'Primera'], [views.standings2, 'Segunda'], [views.cupNational, 'Copa'], [views.international, 'Internacional'], [views.foreign, 'Ligas'], [views.teams, 'Todos los equipos']],
+  competitions: [[views.standings1, 'Primera'], [views.standings2, 'Segunda'], [views.cupNational, 'Copa'], [views.international, 'Internacional'], [views.foreign, 'Ligas'], [views.national, 'Selecciones'], [views.teams, 'Todos los equipos']],
   more: [[views.more, 'Menú'], [views.history, 'Historia'], [views.honours, 'Palmarés'], [views.endSeason, 'Fin de temporada'], [views.help, 'Ayuda']],
 };
 

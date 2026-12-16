@@ -14,6 +14,7 @@ import { bindLiveActions } from './liveActions.js';
 import { showRecap } from './recapView.js';
 import { recentResults } from './dashboardData.js';
 import { views } from './nav.js';
+import { declineManaging, manageNation } from '../engine/nationalManage.js';
 
 /** Simula una fecha, o varias si `maxDates` > 1: se detiene al acabar la temporada o cuando llega un mensaje nuevo a la bandeja. */
 function runSimulation(app, repaint, maxDates = 1) {
@@ -23,7 +24,8 @@ function runSimulation(app, repaint, maxDates = 1) {
   for (let played = 1; played < maxDates && !output.done && unreadCount(app.state) <= unreadBefore; played += 1) {
     output = simulateMatchday(app.state);
   }
-  if (output.done) app.view = views.endSeason;
+  if (output.national) app.view = views.national;
+  else if (output.done) app.view = views.endSeason;
   else if (app.view !== views.dashboard) app.view = views.matchday;
   const mine = recentResults(app.state, 1)[0];
   const mineText = mine && mine.matchday >= app.state.currentMatchday - 1 ? ` Tu partido: ${mine.home ? 'en casa' : 'fuera'} ${mine.gf}-${mine.ga}.` : '';
@@ -31,7 +33,7 @@ function runSimulation(app, repaint, maxDates = 1) {
   if (output.done || /bloqueado/i.test(output.message)) addInbox(app.state, { type: 'temporada', title: 'Temporada', text });
   toast(text, !/bloqueado/i.test(output.message));
   repaint();
-  if (!output.done) showRecap(app.state, app.state.currentMatchday - 1 >= dayBefore ? app.state.currentMatchday - 1 : dayBefore);
+  if (!output.done && !output.national) showRecap(app.state, app.state.currentMatchday - 1 >= dayBefore ? app.state.currentMatchday - 1 : dayBefore);
 }
 
 export function bindViewActions({ app, root, repaint }) {
@@ -44,6 +46,14 @@ export function bindViewActions({ app, root, repaint }) {
     getTeamById(app.state, select.dataset.team).tactics[select.dataset.key] = select.value;
     repaint();
   }));
+  root.querySelectorAll('[data-action="nat-manage"]').forEach((button) => button.addEventListener('click', () => {
+    const result = manageNation(app.state, button.dataset.code);
+    toast(result.message, result.ok);
+    app.view = result.ok ? views.dashboard : views.national;
+    repaint();
+  }));
+  root.querySelector('[data-action="nat-decline"]')?.addEventListener('click', () => { declineManaging(app.state); repaint(); });
+  root.querySelector('[data-action="nat-pick"]')?.addEventListener('click', () => { app.view = views.national; repaint(); });
   root.querySelector('[data-action="simulate"]')?.addEventListener('click', () => runSimulation(app, repaint));
   root.querySelector('[data-action="simulate-many"]')?.addEventListener('click', () => runSimulation(app, repaint, 5));
   root.querySelector('[data-action="mark-read"]')?.addEventListener('click', () => {

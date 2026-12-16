@@ -499,3 +499,19 @@ button.cal-fx{cursor:pointer}
 .fl-away{display:inline-flex;align-items:center;gap:.4rem}
 .fl-score{text-align:center;min-width:3rem}
 .fl-nav{display:flex;gap:.5rem;margin:.4rem 0}
+
+.flag{display:inline-block;vertical-align:middle;border-radius:3px;box-shadow:0 0 0 1px rgba(255,255,255,.18);object-fit:cover}
+.nt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:.8rem;margin-bottom:1rem}
+.nt-team{display:inline-flex;align-items:center;gap:.4rem}.nt-team.win{font-weight:700}
+.nt-group table{width:100%}.nt-group tr.q td{background:rgba(34,197,94,.10)}.nt-group tr.q3 td{background:rgba(250,204,21,.08)}
+.nt-matches{list-style:none;padding:0;margin:.5rem 0 0;display:grid;gap:.3rem;font-size:.88rem}
+.nt-matches li{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}
+.nt-champion{font-size:1.1rem;margin-bottom:1rem}
+.nt-group table{table-layout:fixed}.nt-group th:nth-child(1),.nt-group td:nth-child(1){width:1.6rem}
+.nt-group th:nth-child(n+3),.nt-group td:nth-child(n+3){width:2.5rem;text-align:center}
+.nt-group td:nth-child(2) .nt-team{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.nt-group table{min-width:0;width:100%}
+
+.nt-pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:.5rem;margin:.8rem 0}
+.nt-pick-btn{display:flex;align-items:center;gap:.6rem;text-align:left;padding:.5rem .7rem}
+.nt-pick-btn small{display:block;opacity:.7}

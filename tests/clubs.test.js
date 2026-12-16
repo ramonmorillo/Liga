@@ -25,14 +25,14 @@ test('cada club tiene exactamente 2 colores hexadecimales válidos y sin campos 
   }
 });
 
-test('solo hay imágenes en assets/crests/ y todas están registradas en data/crests.js', () => {
+test('solo hay imágenes en assets/crests/ (y banderas en assets/flags/); todos los escudos están registrados en data/crests.js', () => {
   const found = [];
   const walk = (dir) => {
     for (const name of readdirSync(dir)) {
       if (name === 'node_modules' || name === '.git') continue;
       const path = join(dir, name);
       if (statSync(path).isDirectory()) walk(path);
-      else if (/\.(png|jpe?g|gif|svg|webp|ico|bmp)$/i.test(name) && !path.includes(`${sep}assets${sep}crests${sep}`)) found.push(path);
+      else if (/\.(png|jpe?g|gif|svg|webp|ico|bmp)$/i.test(name) && !path.includes(`${sep}assets${sep}crests${sep}`) && !path.includes(`${sep}assets${sep}flags${sep}`)) found.push(path);
     }
   };
   walk(new URL('..', import.meta.url).pathname);

@@ -7,6 +7,7 @@ import { getSeasonAwards } from './awards.js';
 import { priorityByType } from './calendar.js';
 import { simulateDateByEvent } from './dateRunner.js';
 import { closeForeignSeason } from './foreignLeagues.js';
+import { startNationalTournament, tournamentAfterSeason } from './nationalTournament.js';
 import { computeEuropeSlots } from './europeSlots.js';
 import { assignSeasonPrizeMoney, registerFinancialEvent } from './finance.js';
 import { archivePlayers, pushSeasonHistory, registerClubSeasonSnapshot, registerTeamTitle } from './history.js';
@@ -298,6 +299,8 @@ export function finalizeSeason(state) {
   archivePlayers(state);
   setSeasonObjective(state);
   generateYouthProspect(state);
+  const kind = tournamentAfterSeason(state.season - 1);
+  if (kind) startNationalTournament(state, kind);
 }
 
 export function repairStuckSeasonTransition(state) {
